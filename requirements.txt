@@ -1,0 +1,1 @@
+# sem dependencias: usa so a biblioteca padrao do Python
