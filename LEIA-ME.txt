@@ -1,0 +1,81 @@
+ERROS DE SEPARAÇÃO - INSTALAÇÃO NO SERVIDOR
+
+O servidor pode ser um computador comum que fique ligado, na mesma rede dos conferentes.
+
+WINDOWS
+1. Instale o Python 3 (python.org). Marque a opção "Add python.exe to PATH".
+2. Extraia esta pasta, por exemplo em C:\erros-separacao.
+3. Dê dois cliques em iniciar.bat. Mantenha a janela aberta.
+4. Se o Windows perguntar sobre o Firewall, permita o acesso em redes privadas.
+   Se não perguntar e os outros computadores não abrirem, execute como administrador:
+   netsh advfirewall firewall add rule name="Erros de Separacao" dir=in action=allow protocol=TCP localport=8080 profile=private,domain
+5. Nos outros computadores, abra no navegador o endereço "Nos outros" mostrado na janela.
+   Exemplo: http://192.168.0.10:8080
+6. Peça ao responsável pela rede um IP fixo para o servidor, para o endereço não mudar.
+7. Para iniciar junto com o Windows: tecla Windows+R, digite shell:startup e coloque ali
+   um ATALHO para iniciar.bat. O servidor inicia quando esse usuário entrar no Windows.
+
+LINUX
+   sudo useradd -r erros
+   sudo cp -r erros-separacao /opt/
+   sudo chown -R erros /opt/erros-separacao
+   sudo cp /opt/erros-separacao/erros-separacao.service /etc/systemd/system/
+   sudo systemctl enable --now erros-separacao
+   Libere a porta 8080 no firewall para a rede interna.
+
+LOGINS
+Todos precisam entrar com login e senha.
+
+ADMINISTRADOR (somente você): login admin
+A senha está no arquivo admin.txt, criado na primeira vez que o servidor liga. Você pode
+trocar o texto do arquivo (use uma senha longa). Proteja a pasta do servidor.
+Na aba "Administrador" você pode:
+ - cadastrar conferentes (nome, login e senha), trocar senhas, desativar e reativar;
+ - adicionar e desativar tipos de erro e colaboradores;
+ - excluir lançamentos (na aba Histórico).
+
+CONFERENTES
+Cada um entra com o próprio login. O nome dele é gravado automaticamente em cada registro.
+O conferente só pode desfazer o próprio lançamento, pelo botão "Desfazer" do aviso.
+Em computador compartilhado, clique em "Sair" ao terminar. A sessão dura até 12 horas.
+Após 5 senhas erradas é preciso aguardar 1 minuto.
+
+COMO ATUALIZAR UMA INSTALAÇÃO EXISTENTE
+1. Feche a janela do servidor.
+2. Copie a pasta inteira para um local seguro (cópia de segurança).
+3. Substitua servidor.py, index.html e LEIA-ME.txt e copie produtos.xlsx para a pasta.
+   NÃO apague erros.db (registros) nem admin.txt (sua senha).
+4. Abra iniciar.bat, entre como admin e cadastre os conferentes.
+5. Nos outros computadores, atualize a página com F5.
+O arquivo senha.txt das versões anteriores não é mais usado.
+
+VOLUME E INVERSÃO DE PRODUTO
+Volume é o número da etiqueta da caixa onde o produto está sendo separado. Preencha antes
+de clicar no erro. Ele é limpo depois de cada registro.
+Em "Inversão de produto", informe o código do produto certo e o do errado. O nome e o
+endereço aparecem conforme o cadastro. Com leitor que envia Enter: bipe o certo, depois o
+errado, e o registro é salvo. Se um código não estiver no cadastro, o sistema avisa e só
+salva se apertar Enter outra vez.
+
+CAIXA DESARRUMADA
+Clique no erro, bipe o código de barras da caixa e pronto. O código aparece no histórico e
+na planilha na coluna "Volume / caixa".
+
+CADASTRO DE PRODUTOS
+Os produtos vêm do arquivo produtos.xlsx, na pasta do servidor, com as colunas
+"Endereço", "Cód. Produto" e "Desc. Produto". Para atualizar, substitua o arquivo mantendo
+o mesmo nome e os mesmos títulos. Não precisa reiniciar. Um produto em várias linhas
+aparece com todos os endereços.
+
+PLANILHA
+O botão "Baixar planilha completa (Excel)" gera um único arquivo com TODOS os registros
+de todos os conferentes (aba "Registros") e o ranking geral (aba "Ranking geral").
+Os filtros da tela não alteram a planilha.
+
+CÓPIA DE SEGURANÇA
+Os dados ficam em erros.db. Para copiar, feche o servidor e copie todos os arquivos que
+começam com erros.db. Faça isso com frequência. Ao atualizar o programa, não apague erros.db.
+
+SEGURANÇA
+Use somente na rede interna. Não abra a porta 8080 para a internet: a conexão não é
+criptografada. Para acesso externo é preciso HTTPS (peça ajuda ao TI).

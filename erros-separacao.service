@@ -1,0 +1,12 @@
+[Unit]
+Description=Erros de Separacao
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/erros-separacao
+ExecStart=/usr/bin/python3 /opt/erros-separacao/servidor.py
+Restart=always
+User=erros
+
+[Install]
+WantedBy=multi-user.target
