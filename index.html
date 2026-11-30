@@ -79,7 +79,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 <button role="tab" data-tab="registrar">Registrar erro</button>
 <button role="tab" data-tab="ranking" data-admin hidden>Ranking</button>
 <button role="tab" data-tab="historico" data-admin hidden>Histórico</button>
-<button role="tab" data-tab="admin" id="tadmin" data-admin hidden>Administrador</button>
+<button role="tab" data-tab="admin" id="tadmin" data-admin hidden>Cadastro</button>
 </nav>
 
 <section id="registrar">
@@ -107,13 +107,13 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 
 <section id="admin" hidden>
 <div id="gestao">
-<div class="panel"><h2>Conferentes</h2><form class="fields" id="fconf">
+<div class="panel"><h2>Conferentes e códigos de acesso</h2><form class="fields" id="fconf">
 <label>Nome<input id="cnome" required maxlength="60" autocomplete="off"></label>
 <label>Código de acesso (só números, mínimo 6)<input id="ccodigo" inputmode="numeric" pattern="[0-9]{6,40}" title="Só números, no mínimo 6" required minlength="6" maxlength="40" autocomplete="off"></label>
 <button type="button" id="gerar">Gerar código</button>
 <button class="primary">Cadastrar conferente</button></form><p class="mut">Anote o código antes de salvar. Depois ele não é mostrado de novo, mas você pode trocá-lo.</p><ol id="lconf"></ol></div>
 <div class="panel"><h2>Tipos de erro</h2><form class="save add" id="ftipos"><input maxlength="60" required placeholder="Nome do novo tipo de erro" aria-label="Novo tipo de erro"><button class="primary">Adicionar tipo</button></form><ol id="ltipos"></ol></div>
-<div class="panel"><h2>Colaboradores</h2><form class="save add" id="fcolaboradores"><input maxlength="60" required placeholder="NOME.SOBRENOME" aria-label="Novo colaborador"><button class="primary">Adicionar colaborador</button></form><ol id="lcolaboradores"></ol></div>
+<div class="panel"><h2>Separadores</h2><form class="save add" id="fcolaboradores"><input maxlength="60" required placeholder="NOME.SOBRENOME" aria-label="Novo separador"><button class="primary">Adicionar separador</button></form><ol id="lcolaboradores"></ol></div>
 </div>
 </section>
 </div>

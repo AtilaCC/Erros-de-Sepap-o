@@ -27,9 +27,9 @@ ACESSOS
 
 ADMINISTRADOR (somente você): clique em "Sou o administrador", use o login admin e a senha
 do arquivo admin.txt. Você pode trocar o texto do arquivo (use uma senha longa) e deve
-proteger a pasta do servidor. Na aba "Administrador" você pode:
+proteger a pasta do servidor. Na aba "Cadastro" você pode:
  - cadastrar conferentes (nome e código de acesso), trocar códigos, desativar e reativar;
- - adicionar e desativar tipos de erro e colaboradores;
+ - adicionar e desativar separadores e tipos de erro;
  - ver o Ranking e o Histórico e excluir lançamentos;
  - baixar a planilha Excel.
 Nada disso aparece para os conferentes, e o servidor recusa o pedido deles.
