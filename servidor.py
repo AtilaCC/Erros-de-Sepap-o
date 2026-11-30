@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 
 PASTA = Path(__file__).resolve().parent
 BANCO = Path(os.environ.get("ERROS_BANCO", PASTA / "erros.db"))
-PORTA = int(os.environ.get("PORTA", "8080"))
+PORTA = int(os.environ.get("PORTA") or os.environ.get("PORT") or "8080")  # PORT: Railway
 
 # Cadastro inicial. Depois, inclua e desative pelo modo administrador.
 COLABORADORES = """ALEX.FREITAS ALISON.PEREIRA ARTHUR.SILVA CLAUDIO.SOUZA CLEITON.ALBUQUERQUE
@@ -23,6 +23,8 @@ TIPOS = {"inversao": "Inversão de produto", "falta": "Falta de produto",
 CORES = ["#2a6fdb", "#d97b00", "#c23b4e", "#14866d", "#8250c4", "#0891b2", "#a16207", "#db2777", "#64748b", "#4d7c0f"]
 
 def senha_admin():
+    if os.environ.get("ADMIN_SENHA", "").strip():  # na nuvem (Railway): senha definida em Variables
+        return os.environ["ADMIN_SENHA"].strip()
     arq = PASTA / "admin.txt"
     if not arq.exists() or not arq.read_text(encoding="utf-8-sig").strip():
         arq.write_text(secrets.token_hex(8), encoding="utf-8")
