@@ -23,29 +23,31 @@ LINUX
    sudo systemctl enable --now erros-separacao
    Libere a porta 8080 no firewall para a rede interna.
 
-LOGINS
-Todos precisam entrar com login e senha.
+ACESSOS
 
-ADMINISTRADOR (somente você): login admin
-A senha está no arquivo admin.txt, criado na primeira vez que o servidor liga. Você pode
-trocar o texto do arquivo (use uma senha longa). Proteja a pasta do servidor.
-Na aba "Administrador" você pode:
- - cadastrar conferentes (nome, login e senha), trocar senhas, desativar e reativar;
+ADMINISTRADOR (somente você): clique em "Sou o administrador", use o login admin e a senha
+do arquivo admin.txt. Você pode trocar o texto do arquivo (use uma senha longa) e deve
+proteger a pasta do servidor. Na aba "Administrador" você pode:
+ - cadastrar conferentes (nome e código de acesso), trocar códigos, desativar e reativar;
  - adicionar e desativar tipos de erro e colaboradores;
- - excluir lançamentos (na aba Histórico).
+ - ver o Ranking e o Histórico e excluir lançamentos;
+ - baixar a planilha Excel.
+Nada disso aparece para os conferentes, e o servidor recusa o pedido deles.
 
 CONFERENTES
-Cada um entra com o próprio login. O nome dele é gravado automaticamente em cada registro.
+Cada um digita (ou bipa) o próprio código de acesso, com pelo menos 6 caracteres. Não há
+diferença entre maiúsculas e minúsculas. O nome é gravado automaticamente em cada registro.
 O conferente só pode desfazer o próprio lançamento, pelo botão "Desfazer" do aviso.
 Em computador compartilhado, clique em "Sair" ao terminar. A sessão dura até 12 horas.
-Após 5 senhas erradas é preciso aguardar 1 minuto.
+Após 10 erros em 5 minutos no mesmo computador, é preciso aguardar.
 
 COMO ATUALIZAR UMA INSTALAÇÃO EXISTENTE
 1. Feche a janela do servidor.
 2. Copie a pasta inteira para um local seguro (cópia de segurança).
 3. Substitua servidor.py, index.html e LEIA-ME.txt e copie produtos.xlsx para a pasta.
    NÃO apague erros.db (registros) nem admin.txt (sua senha).
-4. Abra iniciar.bat, entre como admin e cadastre os conferentes.
+4. Abra iniciar.bat, entre como administrador e defina um código para cada conferente
+   (quem aparece como "sem código" só entra depois disso).
 5. Nos outros computadores, atualize a página com F5.
 O arquivo senha.txt das versões anteriores não é mais usado.
 

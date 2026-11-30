@@ -55,7 +55,7 @@ th,td{text-align:left;padding:8px;border-top:1px solid var(--line);white-space:n
 .acoes button:hover:enabled{background:var(--sel);border-color:var(--ac)}
 @media (max-width:620px){.linha{grid-template-columns:minmax(0,1fr)}.acoes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #resumo{margin:10px 0}
-.quem{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#app{display:grid;gap:16px;min-width:0}#login{max-width:520px}#lerro{color:var(--bad)}
+.quem{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#app{display:grid;gap:16px;min-width:0}#login{max-width:520px}#lerro{color:var(--bad);margin:10px 0 0}#lerro:empty{display:none}
 #fconf{align-items:end;margin-bottom:12px}li.c form{display:flex;gap:8px;flex-wrap:wrap}li.c input{width:150px}li.c{flex-wrap:wrap}
 dialog{width:min(620px,calc(100% - 32px));box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);padding:18px;max-height:calc(100% - 32px);overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#finv p,#finv .save,#fcx p,#fcx .save{margin:0}#ierro,#cerro{color:var(--bad);font-weight:600}#ierro:empty,#cerro:empty{display:none}
@@ -68,14 +68,17 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 </style>
 
 <div class="wrap">
-<header><div><h1>Erros de Separação</h1><div id="status" role="status">Conectando ao servidor…</div></div><div class="quem" id="quem" hidden><span id="usuario"></span><button class="primary" id="baixar">Baixar planilha completa (Excel)</button><button id="sair">Sair</button></div></header>
-<form class="panel" id="login"><h2>Entrar</h2><div class="fields"><label>Login<input id="ulogin" autocomplete="username" autocapitalize="none" required maxlength="30"></label><label>Senha<input id="usenha" type="password" autocomplete="current-password" required maxlength="100"></label></div><div class="save"><button class="primary">Entrar</button><span id="lerro" role="alert"></span></div></form>
+<header><div><h1>Erros de Separação</h1><div id="status" role="status">Conectando ao servidor…</div></div><div class="quem" id="quem" hidden><span id="usuario"></span><button class="primary" id="baixar" hidden>Baixar planilha completa (Excel)</button><button id="sair">Sair</button></div></header>
+<form class="panel" id="login"><h2 id="etitulo">Entrar</h2>
+<div id="mcodigo"><label>Código de acesso<input id="ucodigo" type="password" autocomplete="off" required maxlength="40"></label></div>
+<div class="fields" id="madmin" hidden><label>Login<input id="ulogin" autocomplete="username" autocapitalize="none" required maxlength="30" disabled></label><label>Senha<input id="usenha" type="password" autocomplete="current-password" required maxlength="100" disabled></label></div>
+<div class="save"><button class="primary" id="bentrar">Entrar</button><button type="button" id="alternar">Sou o administrador</button></div><p id="lerro" role="alert"></p></form>
 <div id="app" hidden>
 <nav role="tablist">
 <button role="tab" data-tab="registrar">Registrar erro</button>
-<button role="tab" data-tab="ranking">Ranking</button>
-<button role="tab" data-tab="historico">Histórico</button>
-<button role="tab" data-tab="admin" id="tadmin" hidden>Administrador</button>
+<button role="tab" data-tab="ranking" data-admin hidden>Ranking</button>
+<button role="tab" data-tab="historico" data-admin hidden>Histórico</button>
+<button role="tab" data-tab="admin" id="tadmin" data-admin hidden>Administrador</button>
 </nav>
 
 <section id="registrar">
@@ -105,9 +108,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 <div id="gestao">
 <div class="panel"><h2>Conferentes</h2><form class="fields" id="fconf">
 <label>Nome<input id="cnome" required maxlength="60" autocomplete="off"></label>
-<label>Login<input id="clogin" required maxlength="30" autocapitalize="none" autocomplete="off" placeholder="ex.: maria.silva"></label>
-<label>Senha (mínimo 6)<input id="csenha" type="password" required minlength="6" maxlength="100" autocomplete="new-password"></label>
-<button class="primary">Cadastrar conferente</button></form><ol id="lconf"></ol></div>
+<label>Código de acesso (mínimo 6)<input id="ccodigo" required minlength="6" maxlength="40" autocomplete="off"></label>
+<button type="button" id="gerar">Gerar código</button>
+<button class="primary">Cadastrar conferente</button></form><p class="mut">Anote o código antes de salvar. Depois ele não é mostrado de novo, mas você pode trocá-lo.</p><ol id="lconf"></ol></div>
 <div class="panel"><h2>Tipos de erro</h2><form class="save add" id="ftipos"><input maxlength="60" required placeholder="Nome do novo tipo de erro" aria-label="Novo tipo de erro"><button class="primary">Adicionar tipo</button></form><ol id="ltipos"></ol></div>
 <div class="panel"><h2>Colaboradores</h2><form class="save add" id="fcolaboradores"><input maxlength="60" required placeholder="NOME.SOBRENOME" aria-label="Novo colaborador"><button class="primary">Adicionar colaborador</button></form><ol id="lcolaboradores"></ol></div>
 </div>
@@ -232,18 +235,22 @@ async function atualizar(){
   }catch(e){if(n<aplicado||minha!==sessao)return;online=false;status("Sem conexão com o servidor. Tentando novamente…",true);form()}
 }
 function mostrarUsuario(u){
-  usuario=u;admin=u.login==="admin";
-  $("login").hidden=true;$("app").hidden=false;$("quem").hidden=false;$("tadmin").hidden=!admin;
+  const novo=!usuario;usuario=u;admin=u.login==="admin";
+  $("login").hidden=true;$("app").hidden=false;$("quem").hidden=false;for(const e of document.querySelectorAll("[data-admin]"))e.hidden=!admin;
+  $("baixar").hidden=!admin;
   $("usuario").textContent="Conectado como "+u.nome;
-  if(!admin&&!$("admin").hidden)aba("registrar");
+  if(novo)aba(location.hash.slice(1));
 }
 function encerrar(msg){
   sessao="";usuario=null;admin=false;registros=[];carregado=false;online=false;assinatura="";telaAtual="";listaConf="";pendente=null;ultimo=null;confirmar=null;
   try{sessionStorage.removeItem("sessao")}catch(e){}
-  for(const id of ["names","hist","rank","lconf"])$(id).replaceChildren();
+  for(const id of ["names","hist","rank","lconf","legend"])$(id).replaceChildren();
+  $("hcol").replaceChildren();$("rtipo").replaceChildren();$("baixar").hidden=true;for(const e of document.querySelectorAll("[data-admin]"))e.hidden=true;
   $("cx").close();$("inv").close();$("finv").reset();$("fconf").reset();$("volume").value="";$("obs").value="";$("busca").value="";$("qtd").value=1;$("toast").hidden=true;
-  $("login").hidden=false;$("app").hidden=true;$("quem").hidden=true;$("lerro").textContent=msg||"";
-  status("Entre com seu login para continuar.");history.replaceState(null,"","#registrar");aba("registrar");
+  $("login").hidden=false;$("app").hidden=true;$("quem").hidden=true;modoEntrada(false);$("lerro").textContent=msg||"";
+  status("Digite seu código de acesso para continuar.");history.replaceState(null,"",location.pathname);aba("registrar");
+  // garante o cursor no campo, mesmo depois de a página terminar de carregar
+  setTimeout(()=>{if(!sessao&&$("madmin").hidden)$("ucodigo").focus()},300);
 }
 async function excluir(id){
   try{await api("/api/erros/"+encodeURIComponent(id),{method:"DELETE"});aviso("Lançamento excluído.");await atualizar()}
@@ -378,24 +385,36 @@ function gestao(){
 function listarConferentes(lista){
   const nova=JSON.stringify(lista);if(nova===listaConf)return;listaConf=nova;
   $("lconf").replaceChildren(...lista.map(c=>{
-    const s=el("input",{type:"password",placeholder:"Nova senha",required:true,minLength:6,maxLength:100,autocomplete:"new-password"});
-    s.setAttribute("aria-label","Nova senha de "+c.nome);
-    const f=el("form",{onsubmit:async e=>{e.preventDefault();if(await alterar("conferentes",{acao:"senha",login:c.login,senha:s.value}))s.value=""}},s,el("button",{textContent:"Trocar senha"}),
-      el("button",{type:"button",textContent:c.ativo?"Desativar":"Reativar",onclick:()=>alterar("conferentes",{acao:"estado",login:c.login,ativo:!c.ativo})}));
-    return el("li",{className:"c"},el("span",{className:"nm",textContent:`${c.nome} — login: ${c.login}${c.ativo?"":" (desativado)"}`}),f)}));
+    const s=el("input",{placeholder:"Novo código",required:true,minLength:6,maxLength:40,autocomplete:"off"});
+    s.setAttribute("aria-label","Novo código de "+c.nome);
+    const f=el("form",{onsubmit:async e=>{e.preventDefault();if(await alterar("conferentes",{acao:"codigo",id:c.id,codigo:s.value}))s.value=""}},s,
+      el("button",{type:"button",textContent:"Gerar",onclick:()=>{s.value=sortearCodigo()}}),el("button",{textContent:"Trocar código"}),
+      el("button",{type:"button",textContent:c.ativo?"Desativar":"Reativar",onclick:()=>alterar("conferentes",{acao:"estado",id:c.id,ativo:!c.ativo})}));
+    return el("li",{className:"c"},el("span",{className:"nm",textContent:c.nome+(c.tem_codigo?"":" — sem código")+(c.ativo?"":" (desativado)")}),f)}));
 }
+const sortearCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
+function modoEntrada(adm){
+  $("madmin").hidden=!adm;$("mcodigo").hidden=adm;
+  $("ucodigo").disabled=adm;$("ulogin").disabled=$("usenha").disabled=!adm;
+  $("etitulo").textContent=adm?"Entrar como administrador":"Entrar";
+  $("alternar").textContent=adm?"Sou conferente":"Sou o administrador";
+  $("ucodigo").value=$("usenha").value=$("ulogin").value="";$("lerro").textContent="";
+  $(adm?"ulogin":"ucodigo").focus();
+}
+$("alternar").onclick=()=>modoEntrada($("madmin").hidden);
+$("gerar").onclick=()=>{$("ccodigo").value=sortearCodigo()};
 async function alterar(t,corpo){
   try{await enviar("/api/admin/"+t,corpo);await atualizar();aviso("Cadastro atualizado.");return true}
   catch(e){aviso(e.message||"Não foi possível salvar.");return false}
 }
 $("fconf").onsubmit=async e=>{e.preventDefault();
-  if(await alterar("conferentes",{acao:"novo",nome:$("cnome").value,login:$("clogin").value,senha:$("csenha").value}))e.target.reset()};
+  if(await alterar("conferentes",{acao:"novo",nome:$("cnome").value,codigo:$("ccodigo").value}))e.target.reset()};
 $("login").onsubmit=async e=>{e.preventDefault();$("lerro").textContent="";
   try{
-    const d=await enviar("/api/entrar",{login:$("ulogin").value,senha:$("usenha").value});
+    const d=await enviar("/api/entrar",$("madmin").hidden?{codigo:$("ucodigo").value}:{login:$("ulogin").value,senha:$("usenha").value});
     sessao=d.token;try{sessionStorage.setItem("sessao",sessao)}catch(x){}
-    $("login").reset();mostrarUsuario(d.usuario);await atualizar();
-  }catch(x){$("lerro").textContent=x.message||"Sem conexão com o servidor."}};
+    $("login").reset();$("lerro").textContent="";mostrarUsuario(d.usuario);await atualizar();
+  }catch(x){$("lerro").textContent=x.message||"Sem conexão com o servidor.";$("ucodigo").value=""}};
 $("sair").onclick=async()=>{try{await enviar("/api/sair",{})}catch(e){}encerrar()};
 $("baixar").onclick=async()=>{
   try{
@@ -410,7 +429,7 @@ $("baixar").onclick=async()=>{
 for(const t of ["tipos","colaboradores"])$("f"+t).onsubmit=async e=>{e.preventDefault();const i=e.target.querySelector("input");if(await alterar(t,{nome:i.value}))i.value=""};
 
 const abas=["registrar","ranking","historico","admin"];
-function aba(a){if(!abas.includes(a))a="registrar";for(const s of abas)$(s).hidden=s!==a;for(const b of document.querySelectorAll("[data-tab]"))b.setAttribute("aria-selected",b.dataset.tab===a);confirmar=null;render()}
+function aba(a){if(!admin||!abas.includes(a))a="registrar";for(const s of abas)$(s).hidden=s!==a;for(const b of document.querySelectorAll("[data-tab]"))b.setAttribute("aria-selected",b.dataset.tab===a);confirmar=null;render()}
 for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>{history.replaceState(null,"","#"+b.dataset.tab);aba(b.dataset.tab)};
 addEventListener("hashchange",()=>aba(location.hash.slice(1)));
 $("busca").oninput=form;

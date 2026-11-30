@@ -122,6 +122,10 @@ def preparar():
         con.execute("""CREATE TABLE IF NOT EXISTS conferentes(login TEXT PRIMARY KEY, nome TEXT NOT NULL,
             sal TEXT NOT NULL, hash TEXT NOT NULL, ativo INTEGER NOT NULL DEFAULT 1)""")
         con.execute("CREATE TABLE IF NOT EXISTS sessoes(token TEXT PRIMARY KEY, login TEXT NOT NULL, expira INTEGER NOT NULL, marca TEXT NOT NULL)")
+        con.execute("CREATE TABLE IF NOT EXISTS config(chave TEXT PRIMARY KEY, valor TEXT NOT NULL)")
+        con.execute("INSERT OR IGNORE INTO config VALUES('sal',?)", (secrets.token_hex(16),))
+        # acessos antigos (login e senha) de conferentes deixam de valer até receberem um código
+        con.execute("DELETE FROM sessoes WHERE login IN (SELECT login FROM conferentes WHERE sal<>'codigo')")
 
 def listar():
     with closing(conectar()) as con:
@@ -156,64 +160,71 @@ def resumo(texto):
 def cifrar(senha, sal):
     return hashlib.pbkdf2_hmac("sha256", senha.encode(), bytes.fromhex(sal), 200_000).hex()
 
-def nova_senha(senha):
-    if not isinstance(senha, str) or not 6 <= len(senha) <= 100:
-        raise ValueError("A senha deve ter pelo menos 6 caracteres.")
-    sal = secrets.token_hex(16)
-    return sal, cifrar(senha, sal)
+def cifrar_codigo(con, codigo):
+    return cifrar(codigo, con.execute("SELECT valor FROM config WHERE chave='sal'").fetchone()[0])
+
+def normalizar(codigo):
+    return str(codigo or "").strip().upper()
 
 def conferentes():
     with closing(conectar()) as con:
-        return [dict(r) for r in con.execute("SELECT login,nome,ativo FROM conferentes ORDER BY nome")]
+        return [dict(r) for r in con.execute(
+            "SELECT login AS id, nome, ativo, sal='codigo' AS tem_codigo FROM conferentes ORDER BY nome")]
 
 def salvar_conferente(d):
-    login = str(d.get("login", "")).strip().lower()
+    ident, acao = str(d.get("id", "")), d.get("acao")
     with closing(conectar()) as con, con:
-        if d.get("acao") == "novo":
+        con.execute("BEGIN IMMEDIATE")
+        if acao in ("novo", "codigo"):
+            codigo = normalizar(d.get("codigo"))
+            if not re.fullmatch(r"[A-Z0-9._-]{6,40}", codigo) or codigo == "ADMIN":
+                raise ValueError("O código deve ter de 6 a 40 números ou letras, sem espaços.")
+            cifrado = cifrar_codigo(con, codigo)
+            if con.execute("SELECT 1 FROM conferentes WHERE sal='codigo' AND hash=? AND login<>?", (cifrado, ident)).fetchone():
+                raise ValueError("Esse código já está em uso. Escolha outro.")
+        if acao == "novo":
             nome = " ".join(str(d.get("nome", "")).split())
-            if not re.fullmatch(r"[a-z0-9._-]{3,30}", login) or login == "admin":
-                raise ValueError("Login: 3 a 30 letras sem acento, números, ponto ou traço. 'admin' é reservado.")
             if not 2 <= len(nome) <= 60: raise ValueError("O nome deve ter de 2 a 60 caracteres.")
-            try:
-                con.execute("INSERT INTO conferentes(login,nome,sal,hash) VALUES(?,?,?,?)", (login, nome, *nova_senha(d.get("senha"))))
-            except sqlite3.IntegrityError:
-                raise ValueError("Esse login já existe.")
+            if any(r["nome"].casefold() == nome.casefold() for r in con.execute("SELECT nome FROM conferentes").fetchall()):
+                raise ValueError("Já existe um conferente com esse nome. Use a lista para trocar o código.")
+            con.execute("INSERT INTO conferentes(login,nome,sal,hash) VALUES(?,?,'codigo',?)",
+                        ("c-" + secrets.token_hex(6), nome, cifrado))
             return
-        if d.get("acao") == "senha":
-            feito = con.execute("UPDATE conferentes SET sal=?, hash=? WHERE login=?", (*nova_senha(d.get("senha")), login))
-        elif d.get("acao") == "estado":
-            feito = con.execute("UPDATE conferentes SET ativo=? WHERE login=?", (int(bool(d.get("ativo"))), login))
+        if acao == "codigo":
+            feito = con.execute("UPDATE conferentes SET sal='codigo', hash=? WHERE login=?", (cifrado, ident))
+        elif acao == "estado":
+            feito = con.execute("UPDATE conferentes SET ativo=? WHERE login=?", (int(bool(d.get("ativo"))), ident))
         else:
             raise ValueError("Ação desconhecida.")
         if not feito.rowcount: raise ValueError("Conferente não encontrado.")
-        con.execute("DELETE FROM sessoes WHERE login=?", (login,))
+        con.execute("DELETE FROM sessoes WHERE login=?", (ident,))
 
 falhas, trava = {}, threading.Lock()
 
 def entrar(d, ip):
-    login = str(d.get("login", "")).strip().lower()[:30]
-    senha = str(d.get("senha", ""))[:100]
-    chave, agora = (ip, login), time.time()
+    como_admin = "codigo" not in d
+    chave, agora = (ip, como_admin), time.time()
     with trava:
-        n, ate = falhas.get(chave, (0, 0))
-        if ate > agora: raise ValueError("Muitas tentativas. Aguarde 1 minuto.")
+        # no máximo 10 erros a cada 5 minutos por computador
+        recentes = [t for t in falhas.get(chave, []) if agora - t < 300]
+        if len(recentes) >= 10: raise ValueError("Muitas tentativas. Aguarde 5 minutos.")
+        falhas[chave] = recentes + [agora]  # conta já, para valer também em tentativas simultâneas
     usuario = None
-    if login == "admin":
+    if como_admin:
         certa = senha_admin()
-        if hmac.compare_digest(senha.encode(), certa.encode()):
+        if str(d.get("login", "")).strip().lower() == "admin" and hmac.compare_digest(str(d.get("senha", ""))[:100].encode(), certa.encode()):
             usuario = {"login": "admin", "nome": "Administrador", "marca": resumo(certa)}
     else:
+        codigo = normalizar(d.get("codigo"))[:40]
         with closing(conectar()) as con:
-            r = con.execute("SELECT * FROM conferentes WHERE login=? AND ativo=1", (login,)).fetchone()
-        if r and hmac.compare_digest(cifrar(senha, r["sal"]), r["hash"]):
-            usuario = {"login": login, "nome": r["nome"], "marca": r["hash"]}
+            r = con.execute("SELECT * FROM conferentes WHERE sal='codigo' AND hash=? AND ativo=1",
+                            (cifrar_codigo(con, codigo),)).fetchone()
+        if r: usuario = {"login": r["login"], "nome": r["nome"], "marca": r["hash"]}
     if not usuario:
-        with trava:
-            n = falhas.get(chave, (0, 0))[0] + 1
-            falhas[chave] = (0, agora + 60) if n >= 5 else (n, 0)
         time.sleep(1)
-        raise ValueError("Login ou senha incorretos.")
-    with trava: falhas.pop(chave, None)
+        raise ValueError("Login ou senha incorretos." if como_admin else "Código de acesso incorreto.")
+    with trava:
+        if agora in falhas.get(chave, []): falhas[chave].remove(agora)  # acerto não conta como erro
     token, ms = secrets.token_urlsafe(32), int(time.time() * 1000)
     with closing(conectar()) as con, con:
         con.execute("DELETE FROM sessoes WHERE expira<?", (ms,))
@@ -297,11 +308,11 @@ def planilha():
     nomes = {t["id"]: t["nome"] for t in cadastro("tipos")}
     usados = {r["tipo"] for r in regs}
     tipos = [t for t in cadastro("tipos") if t["ativo"] or t["id"] in usados]
-    registros = [["Data e hora", "Separador", "Tipo de erro", "Quantidade", "Conferente", "Login do conferente", "Pedido / observação",
+    registros = [["Data e hora", "Separador", "Tipo de erro", "Quantidade", "Conferente", "Pedido / observação",
                   "Volume / caixa", "Código certo", "Produto certo", "Código errado", "Produto errado",
                   "Endereço certo", "Endereço errado"]]
     registros += [[datetime.fromtimestamp(r["ts"] / 1000), r["colab"], nomes.get(r["tipo"], r["tipo"]),
-                   r["qtd"], r["conferente"], r["login"], r["obs"], *[r[k] for k in EXTRAS]] for r in regs]
+                   r["qtd"], r["conferente"], r["obs"], *[r[k] for k in EXTRAS]] for r in regs]
     zero = lambda: {t["id"]: 0 for t in tipos}
     totais = {c["id"]: zero() for c in cadastro("colaboradores") if c["ativo"]}
     for r in regs:
@@ -314,7 +325,7 @@ def planilha():
         total = sum(t.values())
         if total != anterior: pos, anterior = i, total
         ranking.append([pos if total else "-", nome, *[t[x["id"]] for x in tipos], total])
-    abas = [("Registros", aba(registros, [18, 26, 26, 12, 24, 22, 32, 18, 18, 50, 18, 50, 32, 32])),
+    abas = [("Registros", aba(registros, [18, 26, 26, 12, 24, 32, 18, 18, 50, 18, 50, 32, 32])),
             ("Ranking geral", aba(ranking, [10, 26, *[24] * len(tipos), 10]))]
     ns = "http://schemas.openxmlformats.org"
     ct = "application/vnd.openxmlformats-officedocument.spreadsheetml"
@@ -372,7 +383,7 @@ class Atendimento(BaseHTTPRequestHandler):
 
     def usuario(self):
         u = sessao(self.headers.get("X-Sessao", ""))
-        if not u: self.responder(401, {"erro": "Entre com seu login."})
+        if not u: self.responder(401, {"erro": "Entre com seu acesso."})
         return u
 
     def do_GET(self):
@@ -387,9 +398,12 @@ class Atendimento(BaseHTTPRequestHandler):
                 codigo = parse_qs(self.path.partition("?")[2]).get("codigo", [""])[0][:40]
                 return self.responder(200, {"produto": produtos().get(chave_produto(codigo))})
             if p == "/api/dados":
-                d = {"usuario": u, "colaboradores": cadastro("colaboradores"), "tipos": cadastro("tipos"), "erros": listar()}
-                if u["login"] == "admin": d["conferentes"] = conferentes()
+                d = {"usuario": u, "colaboradores": cadastro("colaboradores"), "tipos": cadastro("tipos"), "erros": []}
+                # histórico e ranking: os registros só são enviados ao administrador
+                if u["login"] == "admin": d.update(erros=listar(), conferentes=conferentes())
                 return self.responder(200, d)
+            if u["login"] != "admin":
+                return self.responder(403, {"erro": "Somente o administrador pode baixar a planilha."})
             nome = f"erros-separacao-{datetime.now():%Y-%m-%d_%Hh%M}.xlsx"
             self.responder(200, planilha(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                            [("Content-Disposition", f'attachment; filename="{nome}"')])
