@@ -247,7 +247,7 @@ function encerrar(msg){
   for(const id of ["names","hist","rank","lconf","legend"])$(id).replaceChildren();
   $("hcol").replaceChildren();$("rtipo").replaceChildren();$("baixar").hidden=true;for(const e of document.querySelectorAll("[data-admin]"))e.hidden=true;
   $("cx").close();$("inv").close();$("finv").reset();$("fconf").reset();$("volume").value="";$("obs").value="";$("busca").value="";$("qtd").value=1;$("toast").hidden=true;
-  $("login").hidden=false;$("app").hidden=true;$("quem").hidden=true;modoEntrada(false);$("lerro").textContent=msg||"";
+  $("login").hidden=false;$("app").hidden=true;$("quem").hidden=true;modoEntrada(!liberado());$("lerro").textContent=msg||"";
   status("Digite seu código de acesso para continuar.");history.replaceState(null,"",location.pathname);aba("registrar");
   // garante o cursor no campo, mesmo depois de a página terminar de carregar
   setTimeout(()=>{if(!sessao&&$("madmin").hidden)$("ucodigo").focus()},300);
@@ -393,7 +393,10 @@ function listarConferentes(lista){
     return el("li",{className:"c"},el("span",{className:"nm",textContent:c.nome+(c.tem_codigo?"":" — sem código")+(c.ativo?"":" (desativado)")}),f)}));
 }
 const sortearCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
+/* Primeiro acesso do aparelho: só o administrador entra. Depois do 1º login de administrador o aparelho fica "liberado" e a tela inicial passa a pedir o código do conferente. */
+const liberado=()=>{try{return localStorage.getItem("aparelho")==="1"}catch(e){return false}};
 function modoEntrada(adm){
+  $("alternar").hidden=!liberado();
   $("madmin").hidden=!adm;$("mcodigo").hidden=adm;
   $("ucodigo").disabled=adm;$("ulogin").disabled=$("usenha").disabled=!adm;
   $("etitulo").textContent=adm?"Entrar como administrador":"Entrar";
@@ -413,6 +416,7 @@ $("login").onsubmit=async e=>{e.preventDefault();$("lerro").textContent="";
   try{
     const d=await enviar("/api/entrar",$("madmin").hidden?{codigo:$("ucodigo").value}:{login:$("ulogin").value,senha:$("usenha").value});
     sessao=d.token;try{sessionStorage.setItem("sessao",sessao)}catch(x){}
+    if(d.usuario&&d.usuario.admin||!$("madmin").hidden)try{localStorage.setItem("aparelho","1")}catch(x){}
     $("login").reset();$("lerro").textContent="";mostrarUsuario(d.usuario);await atualizar();
   }catch(x){$("lerro").textContent=x.message||"Sem conexão com o servidor.";$("ucodigo").value=""}};
 $("sair").onclick=async()=>{try{await enviar("/api/sair",{})}catch(e){}encerrar()};
