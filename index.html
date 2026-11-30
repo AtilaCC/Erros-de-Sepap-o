@@ -73,7 +73,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 <form class="panel" id="login"><h2 id="etitulo">Entrar</h2>
 <div id="mcodigo"><label>Código de acesso<input id="ucodigo" type="password" autocomplete="off" required maxlength="40"></label></div>
 <div class="fields" id="madmin" hidden><label>Login<input id="ulogin" autocomplete="username" autocapitalize="none" required maxlength="30" disabled></label><label>Senha<input id="usenha" type="password" autocomplete="current-password" required maxlength="100" disabled></label></div>
-<div class="save"><button class="primary" id="bentrar">Entrar</button><button type="button" id="alternar">Sou o administrador</button></div><p id="lerro" role="alert"></p></form>
+<div class="save"><button class="primary" id="bentrar">Entrar</button><button type="button" id="alternar">Sou o administrador</button><button type="button" id="abrirAdm" hidden>Abrir painel do administrador</button></div><p id="lerro" role="alert"></p></form>
 <div id="app" hidden>
 <nav role="tablist">
 <button role="tab" data-tab="registrar">Registrar erro</button>
@@ -149,7 +149,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 <div id="toast" hidden role="status"><span id="tmsg"></span><button id="undo" hidden>Desfazer</button></div>
 
 <script>
-let NOMES=[];
+let NOMES=[],fichaAdmin="";   // token do administrador logo depois do login, só na memória: permite abrir o painel ou passar para o código do conferente
 let TIPOS={},CORES={},cadastros={tipos:[],colaboradores:[]},admin=false,sessao="",usuario=null,listaConf="";
 const $=id=>document.getElementById(id);
 const el=(t,props={},...kids)=>{const e=Object.assign(document.createElement(t),props);e.append(...kids);return e};
@@ -243,7 +243,7 @@ function mostrarUsuario(u){
   if(novo)aba(location.hash.slice(1));
 }
 function encerrar(msg){
-  sessao="";usuario=null;admin=false;registros=[];carregado=false;online=false;assinatura="";telaAtual="";listaConf="";pendente=null;ultimo=null;confirmar=null;
+  sessao="";fichaAdmin="";usuario=null;admin=false;registros=[];carregado=false;online=false;assinatura="";telaAtual="";listaConf="";pendente=null;ultimo=null;confirmar=null;
   try{sessionStorage.removeItem("sessao")}catch(e){}
   for(const id of ["names","hist","rank","lconf","legend"])$(id).replaceChildren();
   $("hcol").replaceChildren();$("rtipo").replaceChildren();$("baixar").hidden=true;for(const e of document.querySelectorAll("[data-admin]"))e.hidden=true;
@@ -397,7 +397,7 @@ const sortearCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%100
 /* Primeiro acesso do aparelho: só o administrador entra. Depois do 1º login de administrador o aparelho fica "liberado" e a tela inicial passa a pedir o código do conferente. */
 const liberado=()=>{try{return localStorage.getItem("aparelho")==="1"}catch(e){return false}};
 function modoEntrada(adm){
-  $("alternar").hidden=!liberado();
+  $("alternar").hidden=!liberado();$("abrirAdm").hidden=true;
   $("madmin").hidden=!adm;$("mcodigo").hidden=adm;
   $("ucodigo").disabled=adm;$("ulogin").disabled=$("usenha").disabled=!adm;
   $("etitulo").textContent=adm?"Entrar como administrador":"Entrar";
@@ -405,7 +405,10 @@ function modoEntrada(adm){
   $("ucodigo").value=$("usenha").value=$("ulogin").value="";$("lerro").textContent="";
   $(adm?"ulogin":"ucodigo").focus();
 }
-$("alternar").onclick=()=>modoEntrada($("madmin").hidden);
+$("alternar").onclick=()=>{fichaAdmin="";modoEntrada($("madmin").hidden)};
+$("abrirAdm").onclick=async()=>{
+  if(!fichaAdmin)return;sessao=fichaAdmin;fichaAdmin="";try{sessionStorage.setItem("sessao",sessao)}catch(x){}
+  try{const d=await api("/api/dados");$("login").reset();mostrarUsuario(d.usuario);await atualizar()}catch(x){encerrar("Não foi possível abrir. Entre novamente.")}};
 $("gerar").onclick=()=>{$("ccodigo").value=sortearCodigo()};
 async function alterar(t,corpo){
   try{await enviar("/api/admin/"+t,corpo);await atualizar();aviso("Cadastro atualizado.");return true}
@@ -415,9 +418,16 @@ $("fconf").onsubmit=async e=>{e.preventDefault();
   if(await alterar("conferentes",{acao:"novo",nome:$("cnome").value,codigo:$("ccodigo").value}))e.target.reset()};
 $("login").onsubmit=async e=>{e.preventDefault();$("lerro").textContent="";
   try{
-    const d=await enviar("/api/entrar",$("madmin").hidden?{codigo:$("ucodigo").value}:{login:$("ulogin").value,senha:$("usenha").value});
-    sessao=d.token;try{sessionStorage.setItem("sessao",sessao)}catch(x){}
-    if(d.usuario&&d.usuario.admin||!$("madmin").hidden)try{localStorage.setItem("aparelho","1")}catch(x){}
+    const comoAdmin=!$("madmin").hidden;
+    const d=await enviar("/api/entrar",comoAdmin?{login:$("ulogin").value,senha:$("usenha").value}:{codigo:$("ucodigo").value});
+    if(comoAdmin){
+      // senha do administrador aceita: o aparelho fica liberado e a próxima tela pede o código do conferente
+      try{localStorage.setItem("aparelho","1")}catch(x){}
+      fichaAdmin=d.token;sessao="";modoEntrada(false);$("abrirAdm").hidden=false;
+      $("etitulo").textContent="Código do conferente";status("Administrador confirmado. Digite o código do conferente ou abra o painel do administrador.");
+      return;
+    }
+    fichaAdmin="";sessao=d.token;try{sessionStorage.setItem("sessao",sessao)}catch(x){}
     $("login").reset();$("lerro").textContent="";mostrarUsuario(d.usuario);await atualizar();
   }catch(x){$("lerro").textContent=x.message||"Sem conexão com o servidor.";$("ucodigo").value=""}};
 $("sair").onclick=async()=>{try{await enviar("/api/sair",{})}catch(e){}encerrar()};
