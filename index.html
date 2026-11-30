@@ -71,7 +71,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 <div class="wrap">
 <header><div style="display:flex;gap:12px;align-items:center"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU2IiBmaWxsPSIjMWM0ZTlhIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTI4IDEzNCkiPjxwYXRoIGQ9Ik0wLTcyIEw3Mi0zNiBMNzIgMzYgTDAgNzIgTC03MiAzNiBMLTcyLTM2IFoiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNLTcyLTM2IEwwIDAgTDcyLTM2IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzRlOWEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0wIDAgVjcyIiBzdHJva2U9IiMxYzRlOWEiIHN0cm9rZS13aWR0aD0iOSIvPjxwYXRoIGQ9Ik0tMzYtNTQgTDM2LTE4IiBzdHJva2U9IiMxYzRlOWEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxjaXJjbGUgY3g9IjE5MiIgY3k9IjY4IiByPSIzOCIgZmlsbD0iI2ZmOGExZiIgc3Ryb2tlPSIjMWM0ZTlhIiBzdHJva2Utd2lkdGg9IjkiLz48cmVjdCB4PSIxODciIHk9IjQ2IiB3aWR0aD0iMTAiIGhlaWdodD0iMjYiIHJ4PSI1IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTkyIiBjeT0iODYiIHI9IjYiIGZpbGw9IiNmZmYiLz48L3N2Zz4=" alt="" width="46" height="46" style="border-radius:11px;flex:none"><div><h1>Erros de Separação</h1><div id="status" role="status">Conectando ao servidor…</div></div></div><div class="quem" id="quem" hidden><span id="usuario"></span><button class="primary" id="baixar" hidden>Baixar planilha completa (Excel)</button><button id="sair">Sair</button></div></header>
 <form class="panel" id="login"><h2 id="etitulo">Entrar</h2>
-<div id="mcodigo"><label>Código de acesso<input id="ucodigo" type="password" autocomplete="off" required maxlength="40"></label></div>
+<div id="mcodigo"><label>Código de acesso<input id="ucodigo" type="password" inputmode="numeric" autocomplete="off" required maxlength="40"></label></div>
 <div class="fields" id="madmin" hidden><label>Login<input id="ulogin" autocomplete="username" autocapitalize="none" required maxlength="30" disabled></label><label>Senha<input id="usenha" type="password" autocomplete="current-password" required maxlength="100" disabled></label></div>
 <div class="save"><button class="primary" id="bentrar">Entrar</button><button type="button" id="alternar">Sou o administrador</button><button type="button" id="abrirAdm" hidden>Abrir painel do administrador</button></div><p id="lerro" role="alert"></p></form>
 <div id="app" hidden>
@@ -109,7 +109,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 <div id="gestao">
 <div class="panel"><h2>Conferentes</h2><form class="fields" id="fconf">
 <label>Nome<input id="cnome" required maxlength="60" autocomplete="off"></label>
-<label>Código de acesso (mínimo 6)<input id="ccodigo" required minlength="6" maxlength="40" autocomplete="off"></label>
+<label>Código de acesso (só números, mínimo 6)<input id="ccodigo" inputmode="numeric" pattern="[0-9]{6,40}" title="Só números, no mínimo 6" required minlength="6" maxlength="40" autocomplete="off"></label>
 <button type="button" id="gerar">Gerar código</button>
 <button class="primary">Cadastrar conferente</button></form><p class="mut">Anote o código antes de salvar. Depois ele não é mostrado de novo, mas você pode trocá-lo.</p><ol id="lconf"></ol></div>
 <div class="panel"><h2>Tipos de erro</h2><form class="save add" id="ftipos"><input maxlength="60" required placeholder="Nome do novo tipo de erro" aria-label="Novo tipo de erro"><button class="primary">Adicionar tipo</button></form><ol id="ltipos"></ol></div>
@@ -386,7 +386,7 @@ function gestao(){
 function listarConferentes(lista){
   const nova=JSON.stringify(lista);if(nova===listaConf)return;listaConf=nova;
   $("lconf").replaceChildren(...lista.map(c=>{
-    const s=el("input",{placeholder:"Novo código",required:true,minLength:6,maxLength:40,autocomplete:"off"});
+    const s=el("input",{placeholder:"Novo código",required:true,minLength:6,maxLength:40,autocomplete:"off",inputMode:"numeric",pattern:"[0-9]{6,40}",title:"Só números, no mínimo 6"});
     s.setAttribute("aria-label","Novo código de "+c.nome);
     const f=el("form",{onsubmit:async e=>{e.preventDefault();if(await alterar("conferentes",{acao:"codigo",id:c.id,codigo:s.value}))s.value=""}},s,
       el("button",{type:"button",textContent:"Gerar",onclick:()=>{s.value=sortearCodigo()}}),el("button",{textContent:"Trocar código"}),
