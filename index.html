@@ -4,7 +4,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}[hidden]{display:none!important}.btn{background:var(--ac);color:var(--acfg);border-radius:6px;padding:10px 14px;font-weight:600;text-decoration:none}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}</style>
 <title>Erros de Separação</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 256 256%22><rect width=%22256%22 height=%22256%22 rx=%2256%22 fill=%22%231c4e9a%22/><g transform=%22translate%28128 134%29%22><path d=%22M0-72 L72-36 L72 36 L0 72 L-72 36 L-72-36 Z%22 fill=%22%23fff%22/><path d=%22M-72-36 L0 0 L72-36%22 fill=%22none%22 stroke=%22%231c4e9a%22 stroke-width=%229%22 stroke-linejoin=%22round%22/><path d=%22M0 0 V72%22 stroke=%22%231c4e9a%22 stroke-width=%229%22/><path d=%22M-36-54 L36-18%22 stroke=%22%231c4e9a%22 stroke-width=%229%22 stroke-linecap=%22round%22/></g><circle cx=%22192%22 cy=%2268%22 r=%2238%22 fill=%22%23ff8a1f%22 stroke=%22%231c4e9a%22 stroke-width=%229%22/><rect x=%22187%22 y=%2246%22 width=%2210%22 height=%2226%22 rx=%225%22 fill=%22%23fff%22/><circle cx=%22192%22 cy=%2286%22 r=%226%22 fill=%22%23fff%22/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* Prancheta do conferente: abas no topo, lançamento em 3 passos, ranking em linhas com barras */
@@ -59,9 +58,10 @@ th,td{text-align:left;padding:8px;border-top:1px solid var(--line);white-space:n
 .quem{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#app{display:grid;gap:16px;min-width:0}#login{max-width:520px}#lerro{color:var(--bad);margin:10px 0 0}#lerro:empty{display:none}
 #fconf{align-items:end;margin-bottom:12px}li.c form{display:flex;gap:8px;flex-wrap:wrap}li.c input{width:150px}li.c{flex-wrap:wrap}
 dialog{width:min(620px,calc(100% - 32px));box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);padding:18px;max-height:calc(100% - 32px);overflow:auto}
-dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#finv p,#finv .save,#fcx p,#fcx .save{margin:0}#ierro,#cerro{color:var(--bad);font-weight:600}#ierro:empty,#cerro:empty{display:none}
+dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx,#fpr{display:grid;gap:12px}#finv p,#finv .save,#fcx p,#fcx .save,#fpr p,#fpr .save{margin:0}#ierro,#cerro,#perro{color:var(--bad);font-weight:600}#ierro:empty,#cerro:empty,#perro:empty{display:none}
 .info{font-size:14px;overflow-wrap:anywhere}.info:empty{display:none}.info b{display:block;font-size:15px}.info.nao{color:var(--bad);font-weight:600}fieldset{align-content:start}
 .lados{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}fieldset{border:2px solid var(--t-ok,#14866d);border-radius:8px;display:grid;gap:8px;min-width:0;margin:0;padding:10px}fieldset.errado{border-color:var(--bad)}legend{font-weight:600}
+#mais label{margin-bottom:4px}#mresumo{overflow-wrap:anywhere}
 .del{color:var(--bad);padding:4px 10px}
 #status{font-size:14px;color:var(--mut)}#status.err{color:var(--bad);font-weight:600}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:auto;max-width:520px;background:var(--fg);color:var(--bg);border-radius:8px;padding:12px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center;z-index:20}
@@ -69,11 +69,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 </style>
 
 <div class="wrap">
-<header><div style="display:flex;gap:12px;align-items:center"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU2IiBmaWxsPSIjMWM0ZTlhIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTI4IDEzNCkiPjxwYXRoIGQ9Ik0wLTcyIEw3Mi0zNiBMNzIgMzYgTDAgNzIgTC03MiAzNiBMLTcyLTM2IFoiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNLTcyLTM2IEwwIDAgTDcyLTM2IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzRlOWEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0wIDAgVjcyIiBzdHJva2U9IiMxYzRlOWEiIHN0cm9rZS13aWR0aD0iOSIvPjxwYXRoIGQ9Ik0tMzYtNTQgTDM2LTE4IiBzdHJva2U9IiMxYzRlOWEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxjaXJjbGUgY3g9IjE5MiIgY3k9IjY4IiByPSIzOCIgZmlsbD0iI2ZmOGExZiIgc3Ryb2tlPSIjMWM0ZTlhIiBzdHJva2Utd2lkdGg9IjkiLz48cmVjdCB4PSIxODciIHk9IjQ2IiB3aWR0aD0iMTAiIGhlaWdodD0iMjYiIHJ4PSI1IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTkyIiBjeT0iODYiIHI9IjYiIGZpbGw9IiNmZmYiLz48L3N2Zz4=" alt="" width="46" height="46" style="border-radius:11px;flex:none"><div><h1>Erros de Separação</h1><div id="status" role="status">Conectando ao servidor…</div></div></div><div class="quem" id="quem" hidden><span id="usuario"></span><button class="primary" id="baixar" hidden>Baixar planilha completa (Excel)</button><button id="sair">Sair</button></div></header>
+<header><div><h1>Erros de Separação</h1><div id="status" role="status">Conectando ao servidor…</div></div><div class="quem" id="quem" hidden><span id="usuario"></span><button class="primary" id="baixar" hidden>Baixar planilha completa (Excel)</button><button id="sair">Sair</button></div></header>
 <form class="panel" id="login"><h2 id="etitulo">Entrar</h2>
-<div id="mcodigo"><label>Código de acesso<input id="ucodigo" type="password" inputmode="numeric" autocomplete="off" required maxlength="40"></label></div>
+<div id="mcodigo"><label>Código de acesso<input id="ucodigo" type="password" autocomplete="off" required maxlength="40"></label></div>
 <div class="fields" id="madmin" hidden><label>Login<input id="ulogin" autocomplete="username" autocapitalize="none" required maxlength="30" disabled></label><label>Senha<input id="usenha" type="password" autocomplete="current-password" required maxlength="100" disabled></label></div>
-<div class="save"><button class="primary" id="bentrar">Entrar</button><button type="button" id="alternar">Sou o administrador</button><button type="button" id="abrirAdm" hidden>Abrir painel do administrador</button></div><p id="lerro" role="alert"></p></form>
+<div class="save"><button class="primary" id="bentrar">Entrar</button><button type="button" id="alternar">Sou o administrador</button></div><p id="lerro" role="alert"></p></form>
 <div id="app" hidden>
 <nav role="tablist">
 <button role="tab" data-tab="registrar">Registrar erro</button>
@@ -102,18 +102,18 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 
 <section id="historico" hidden>
 <div class="bar-top"><label>Período<select id="hper"></select></label><label>Separador<select id="hcol"></select></label></div>
-<div class="panel"><div class="scroll"><table><thead><tr><th>Data e hora</th><th>Separador</th><th>Erro</th><th>Qtd.</th><th>Volume / caixa</th><th>Inversão (certo → veio)</th><th>Conferente</th><th>Pedido / obs.</th><th></th></tr></thead><tbody id="hist"></tbody></table></div><div class="mut" id="hvazio"></div></div>
+<div class="panel"><div class="scroll"><table><thead><tr><th>Data e hora</th><th>Separador</th><th>Erro</th><th>Qtd.</th><th>Volume / caixa</th><th>Produto</th><th>Conferente</th><th>Pedido / obs.</th><th></th></tr></thead><tbody id="hist"></tbody></table></div><div class="mut" id="hvazio"></div></div>
 </section>
 
 <section id="admin" hidden>
 <div id="gestao">
 <div class="panel"><h2>Conferentes e códigos de acesso</h2><form class="fields" id="fconf">
 <label>Nome<input id="cnome" required maxlength="60" autocomplete="off"></label>
-<label>Código de acesso (só números, mínimo 6)<input id="ccodigo" inputmode="numeric" pattern="[0-9]{6,40}" title="Só números, no mínimo 6" required minlength="6" maxlength="40" autocomplete="off"></label>
+<label>Código de acesso (mínimo 6)<input id="ccodigo" required minlength="6" maxlength="40" autocomplete="off"></label>
 <button type="button" id="gerar">Gerar código</button>
 <button class="primary">Cadastrar conferente</button></form><p class="mut">Anote o código antes de salvar. Depois ele não é mostrado de novo, mas você pode trocá-lo.</p><ol id="lconf"></ol></div>
-<div class="panel"><h2>Tipos de erro</h2><form class="save add" id="ftipos"><input maxlength="60" required placeholder="Nome do novo tipo de erro" aria-label="Novo tipo de erro"><button class="primary">Adicionar tipo</button></form><ol id="ltipos"></ol></div>
 <div class="panel"><h2>Separadores</h2><form class="save add" id="fcolaboradores"><input maxlength="60" required placeholder="NOME.SOBRENOME" aria-label="Novo separador"><button class="primary">Adicionar separador</button></form><ol id="lcolaboradores"></ol></div>
+<div class="panel"><h2>Tipos de erro</h2><form class="save add" id="ftipos"><input maxlength="60" required placeholder="Nome do novo tipo de erro" aria-label="Novo tipo de erro"><button class="primary">Adicionar tipo</button></form><ol id="ltipos"></ol></div>
 </div>
 </section>
 </div>
@@ -146,10 +146,27 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx{display:grid;gap:12px}#fi
 <div class="save"><button class="primary" id="csalvar">Salvar</button><button type="button" id="ccancelar">Cancelar</button></div>
 </form>
 </dialog>
+<dialog id="pr" aria-labelledby="ptitulo">
+<form id="fpr" novalidate>
+<h2 id="ptitulo">Erro</h2>
+<label>Código do produto<input id="pcod" maxlength="40" autocomplete="off"></label>
+<div class="info" id="pinfo" aria-live="polite"></div>
+<div class="fields"><label>Volume (nº da etiqueta)<input id="pvol" maxlength="40" autocomplete="off"></label><label>Quantidade<input id="pqtd" type="number" min="1" max="999"></label></div>
+<p class="mut">Digite ou bipe o código, aperte Enter, bipe o volume e aperte Enter para salvar. Esc cancela.</p>
+<p id="perro" role="alert"></p>
+<div class="save"><button class="primary" id="psalvar">Salvar</button><button type="button" id="pcancelar">Cancelar</button></div>
+</form>
+</dialog>
+<dialog id="mais" aria-labelledby="mtitulo">
+<h2 id="mtitulo">Deseja registrar outro erro?</h2>
+<p id="mresumo" role="status"></p>
+<label>Tipo do próximo erro<select id="mtipo"></select></label>
+<div class="save"><button type="button" class="primary" id="msim">Sim, registrar outro</button><button type="button" id="mnao">Não, finalizar</button></div>
+</dialog>
 <div id="toast" hidden role="status"><span id="tmsg"></span><button id="undo" hidden>Desfazer</button></div>
 
 <script>
-let NOMES=[],fichaAdmin="";   // token do administrador logo depois do login, só na memória: permite abrir o painel ou passar para o código do conferente
+let NOMES=[];
 let TIPOS={},CORES={},cadastros={tipos:[],colaboradores:[]},admin=false,sessao="",usuario=null,listaConf="";
 const $=id=>document.getElementById(id);
 const el=(t,props={},...kids)=>{const e=Object.assign(document.createElement(t),props);e.append(...kids);return e};
@@ -201,7 +218,7 @@ function historico(){
     const b=el("button",{className:"del",textContent:confirmar===r.id?"Confirmar exclusão":"Excluir",onclick:()=>{
       if(confirmar!==r.id){confirmar=r.id;historico();return}confirmar=null;excluir(r.id)}});
     return el("tr",{},...[quando(r.ts),r.colab].map(t=>el("td",{textContent:t})),el("td",{},dot(r.tipo)," "+TIPOS[r.tipo]),
-      ...[r.qtd,r.volume||"",inversao(r),r.conferente||"",r.obs||""].map(t=>el("td",{textContent:t})),el("td",{},...(admin?[b]:[])));
+      ...[r.qtd,r.volume||"",inversao(r)||item(r.codigo||"",r.produto||"",r.endereco||""),r.conferente||"",r.obs||""].map(t=>el("td",{textContent:t})),el("td",{},...(admin?[b]:[])));
   });
   if(l.length>mostrar)linhas.push(el("tr",{},el("td",{colSpan:9},el("button",{textContent:"Mostrar mais",onclick:()=>{mostrar+=200;historico()}}))));
   $("hist").replaceChildren(...linhas);
@@ -243,12 +260,12 @@ function mostrarUsuario(u){
   if(novo)aba(location.hash.slice(1));
 }
 function encerrar(msg){
-  sessao="";fichaAdmin="";usuario=null;admin=false;registros=[];carregado=false;online=false;assinatura="";telaAtual="";listaConf="";pendente=null;ultimo=null;confirmar=null;
+  sessao="";usuario=null;admin=false;registros=[];carregado=false;online=false;assinatura="";telaAtual="";listaConf="";pendente=null;ultimo=null;confirmar=null;
   try{sessionStorage.removeItem("sessao")}catch(e){}
   for(const id of ["names","hist","rank","lconf","legend"])$(id).replaceChildren();
   $("hcol").replaceChildren();$("rtipo").replaceChildren();$("baixar").hidden=true;for(const e of document.querySelectorAll("[data-admin]"))e.hidden=true;
-  $("cx").close();$("inv").close();$("finv").reset();$("fconf").reset();$("volume").value="";$("obs").value="";$("busca").value="";$("qtd").value=1;$("toast").hidden=true;
-  $("login").hidden=false;$("app").hidden=true;$("quem").hidden=true;modoEntrada(!liberado());$("lerro").textContent=msg||"";
+  $("mais").close();$("pr").close();$("cx").close();$("inv").close();$("finv").reset();$("fconf").reset();$("volume").value="";$("obs").value="";$("busca").value="";$("qtd").value=1;$("toast").hidden=true;
+  $("login").hidden=false;$("app").hidden=true;$("quem").hidden=true;modoEntrada(false);$("lerro").textContent=msg||"";
   status("Digite seu código de acesso para continuar.");history.replaceState(null,"",location.pathname);aba("registrar");
   // garante o cursor no campo, mesmo depois de a página terminar de carregar
   setTimeout(()=>{if(!sessao&&$("madmin").hidden)$("ucodigo").focus()},300);
@@ -274,7 +291,7 @@ async function salvar(sel,tipo,extra={}){
     const salvo=await api("/api/erros",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...reg,id:pendente.id})});
     if(minha!==sessao){salvando=false;return""}
     ultimo=id;pendente=null;
-    aviso(`Registrado: ${reg.colab}, ${TIPOS[reg.tipo].toLowerCase()} (${reg.qtd})`+(salvo.prod_certo||salvo.prod_errado?`: pediu ${salvo.prod_certo||reg.sku_certo}, veio ${salvo.prod_errado||reg.sku_errado}`:""),true);
+    aviso(ultimaMensagem=`Registrado: ${reg.colab}, ${TIPOS[reg.tipo].toLowerCase()} (${reg.qtd})`+(reg.codigo?`: ${salvo.produto||"código "+reg.codigo}, volume ${reg.volume}`:"")+(salvo.prod_certo||salvo.prod_errado?`: pediu ${salvo.prod_certo||reg.sku_certo}, veio ${salvo.prod_errado||reg.sku_errado}`:""),true);
     anterior={chave,quando:Date.now()};$("qtd").value=1;$("obs").value="";$("volume").value="";$("busca").value="";
     atualizar();
   }catch(e){falha="O registro não foi confirmado. "+(e.message||"")+" Tente novamente.";aviso(falha)}
@@ -301,15 +318,16 @@ function consultar(l){
     .then(r=>{if(consultas[l]===c)mostrarProduto(l,r);return r});
   return c.resposta;
 }
-function abrirInversao(n){
-  separador=n;$("finv").reset();$("ierro").textContent="";$("toast").hidden=true;
+function abrirInversao(n,continua){
+  if(!continua)sequencia=null;
+  confirmarVolume=!!continua;separador=n;$("finv").reset();$("ierro").textContent="";$("toast").hidden=true;
   consultas={certo:null,errado:null};avisado="";for(const l of LADOS)mostrarProduto(l,null);
   $("ititulo").textContent="Inversão de produto: "+n;$("dvol").value=$("volume").value;$("dqtd").value=$("qtd").value;
   $("inv").showModal();$("sku_certo").focus();
 }
 let esperas={};
 for(const l of LADOS)$("sku_"+l).oninput=()=>{consultas[l]=null;mostrarProduto(l,null);clearTimeout(esperas[l]);esperas[l]=setTimeout(()=>consultar(l),350)};
-let conferindo=false;
+let conferindo=false,confirmarVolume=false;
 async function salvarInversao(){
   if(salvando||conferindo)return;
   const extra={};for(const l of LADOS)for(const c of ["sku_","prod_"])extra[c+l]=$(c+l).value.trim();
@@ -324,12 +342,83 @@ async function salvarInversao(){
   for(const l of LADOS)extra["prod_"+l]=$("prod_"+l).value.trim();
   const ruins=LADOS.filter((l,i)=>achados[i]&&!achados[i].produto).map(l=>extra["sku_"+l]),marca=JSON.stringify([extra.sku_certo,extra.sku_errado]);
   if(ruins.length&&avisado!==marca){avisado=marca;$("ierro").textContent=`Confira o código ${ruins.join(" e ")}: não confirmado no cadastro. Aperte Enter de novo para salvar mesmo assim.`;return}
-  $("volume").value=$("dvol").value;$("qtd").value=$("dqtd").value;
+  const volume=$("dvol").value.trim(),obs=continuacao();
+  $("volume").value=volume;$("qtd").value=$("dqtd").value;
   $("ierro").textContent="";$("isalvar").disabled=true;
-  const m=await salvar(separador,"inversao",extra);
+  const m=await salvar(quem,"inversao",{...extra,obs});
   $("isalvar").disabled=false;
-  if(m)$("ierro").textContent=m;else $("inv").close();
+  if(m)$("ierro").textContent=m;else if(minha===sessao){$("inv").close();perguntarOutro(quem,"inversao",volume,obs)}
 }
+const COM_PRODUTO=["falta","avaria","aplicador","sobra"];
+// vários erros seguidos do mesmo separador
+let ultimaMensagem="",sequencia=null;
+function perguntarOutro(n,t,volume,obs){
+  sequencia={n,volume,obs,total:(sequencia&&sequencia.n===n?sequencia.total:0)+1};
+  const opcoes=cadastros.tipos.filter(x=>x.ativo&&(x.id==="inversao"||COM_PRODUTO.includes(x.id)));
+  $("mtipo").replaceChildren(...opcoes.map(x=>new Option(x.nome,x.id)));
+  if(opcoes.some(x=>x.id===t))$("mtipo").value=t;
+  $("mresumo").textContent=`${ultimaMensagem}. Erros registrados agora para ${n}: ${sequencia.total}.`;
+  $("toast").hidden=true;$("mais").showModal();$("msim").focus();
+}
+function finalizar(){$("mais").close();sequencia=null;aviso(ultimaMensagem,true)}
+$("mnao").onclick=finalizar;
+$("mais").oncancel=e=>{e.preventDefault();finalizar()};
+$("msim").onclick=()=>{
+  const s=sequencia,t=$("mtipo").value;if(!s||!t)return finalizar();
+  $("mais").close();
+  if(t==="inversao"){abrirInversao(s.n,true);$("dvol").value=s.volume}
+  else{abrirProduto(s.n,t,true);$("pvol").value=s.volume}
+};
+let tipoProduto="",consulta=null,espera,avisoCodigo="",verificando=false,conferirVolume=false;
+const continuacao=()=>sequencia?sequencia.obs:$("obs").value.trim();
+function mostrarAchado(estado){
+  const box=$("pinfo");box.className="info";box.replaceChildren();
+  if(!estado)return;
+  if(estado.produto)box.append(el("b",{textContent:estado.produto.nome}),"Endereço: "+(estado.produto.enderecos.join(", ")||"sem endereço"));
+  else{box.className="info nao";box.textContent=estado.erro?"Não foi possível consultar o cadastro.":"Código não encontrado no cadastro."}
+}
+function buscarProduto(){
+  const codigo=$("pcod").value.trim();
+  if(consulta&&consulta.codigo===codigo&&!consulta.falhou)return consulta.resposta;
+  const c=consulta={codigo};mostrarAchado(null);
+  c.resposta=!codigo?Promise.resolve(null):api("/api/produto?codigo="+encodeURIComponent(codigo))
+    .then(d=>({produto:d.produto})).catch(()=>{c.falhou=true;return{erro:true}})
+    .then(r=>{if(consulta===c)mostrarAchado(r);return r});
+  return c.resposta;
+}
+function abrirProduto(n,t,continua){
+  if(!continua)sequencia=null;
+  conferirVolume=!!continua;separador=n;tipoProduto=t;consulta=null;avisoCodigo="";clearTimeout(espera);mostrarAchado(null);
+  $("fpr").reset();$("perro").textContent="";$("toast").hidden=true;
+  $("ptitulo").textContent=`${TIPOS[t]}: ${n}`;$("pvol").value=$("volume").value;$("pqtd").value=$("qtd").value;
+  $("pr").showModal();$("pcod").focus();
+}
+$("pcod").oninput=()=>{consulta=null;mostrarAchado(null);clearTimeout(espera);espera=setTimeout(buscarProduto,350)};
+async function salvarProduto(){
+  if(salvando||verificando)return;
+  const codigo=$("pcod").value.trim(),volume=$("pvol").value.trim(),quem=separador,t=tipoProduto,minha=sessao;
+  if(!codigo){$("perro").textContent="Informe o código do produto.";$("pcod").focus();return}
+  if(!volume){$("perro").textContent="Informe o volume (nº da etiqueta).";$("pvol").focus();buscarProduto();return}
+  verificando=true;$("psalvar").disabled=true;
+  const achado=await buscarProduto();
+  verificando=false;$("psalvar").disabled=false;
+  // desiste se a janela mudou durante a consulta
+  if(!$("pr").open||quem!==separador||t!==tipoProduto||minha!==sessao||$("pcod").value.trim()!==codigo||$("pvol").value.trim()!==volume)return;
+  if(achado&&!achado.produto&&avisoCodigo!==codigo){avisoCodigo=codigo;$("perro").textContent=`Confira o código ${codigo}: não confirmado no cadastro. Aperte Enter de novo para salvar mesmo assim.`;return}
+  const obs=continuacao();
+  $("volume").value=volume;$("qtd").value=$("pqtd").value;$("perro").textContent="";$("psalvar").disabled=true;
+  const m=await salvar(quem,t,{codigo,obs});
+  $("psalvar").disabled=false;
+  if(m)$("perro").textContent=m;else if(minha===sessao){$("pr").close();perguntarOutro(quem,t,volume,obs)}
+}
+$("fpr").onsubmit=e=>{e.preventDefault();salvarProduto()};
+$("fpr").onkeydown=e=>{
+  if(e.key!=="Enter"||e.target.tagName!=="INPUT")return;
+  e.preventDefault();if(e.repeat)return;
+  if(e.target.id==="pcod"&&$("pcod").value.trim()){buscarProduto();if(!$("pvol").value.trim()||conferirVolume){conferirVolume=false;$("perro").textContent="";$("pvol").focus();$("pvol").select();return}}
+  salvarProduto();
+};
+$("pcancelar").onclick=()=>$("pr").close();
 function abrirCaixa(n){
   separador=n;$("fcx").reset();$("cerro").textContent="";$("toast").hidden=true;
   $("ctitulo").textContent="Caixa desarrumada: "+n;$("ccod").value=$("volume").value;
@@ -351,7 +440,9 @@ $("finv").onkeydown=e=>{
   e.preventDefault();if(e.repeat)return;
   const falta=LADOS.find(l=>!$("sku_"+l).value.trim()&&!$("prod_"+l).value.trim());
   const l=LADOS.find(x=>e.target.id.endsWith(x));if(l)consultar(l);
-  if(falta&&e.target.value.trim())$("sku_"+falta).focus();else salvarInversao();
+  if(falta&&e.target.value.trim())$("sku_"+falta).focus();
+  else if(!falta&&confirmarVolume&&e.target.id!=="dvol"&&$("dvol").value){confirmarVolume=false;$("dvol").focus();$("dvol").select()}
+  else salvarInversao();
 };
 $("icancelar").onclick=()=>$("inv").close();
 function montar(d){
@@ -366,7 +457,7 @@ function montar(d){
   if(tela!==telaAtual){telaAtual=tela;
     $("names").replaceChildren(...NOMES.map(n=>{
       const linha=el("div",{className:"linha"},el("span",{className:"nm",textContent:n}),el("div",{className:"acoes"},...ativos.map(t=>{
-        const b=el("button",{type:"button",onclick:()=>t.id==="inversao"?abrirInversao(n):t.id==="caixa"?abrirCaixa(n):salvar(n,t.id)},dot(t.id),t.nome);b.setAttribute("aria-label",`${n}: ${t.nome}`);return b})));
+        const b=el("button",{type:"button",onclick:()=>t.id==="inversao"?abrirInversao(n):t.id==="caixa"?abrirCaixa(n):COM_PRODUTO.includes(t.id)?abrirProduto(n,t.id):salvar(n,t.id)},dot(t.id),t.nome);b.setAttribute("aria-label",`${n}: ${t.nome}`);return b})));
       linha.dataset.n=n;return linha}));
   }
   const todosNomes=[...new Set([...NOMES,...d.erros.map(r=>r.colab)])].sort();
@@ -386,7 +477,7 @@ function gestao(){
 function listarConferentes(lista){
   const nova=JSON.stringify(lista);if(nova===listaConf)return;listaConf=nova;
   $("lconf").replaceChildren(...lista.map(c=>{
-    const s=el("input",{placeholder:"Novo código",required:true,minLength:6,maxLength:40,autocomplete:"off",inputMode:"numeric",pattern:"[0-9]{6,40}",title:"Só números, no mínimo 6"});
+    const s=el("input",{placeholder:"Novo código",required:true,minLength:6,maxLength:40,autocomplete:"off"});
     s.setAttribute("aria-label","Novo código de "+c.nome);
     const f=el("form",{onsubmit:async e=>{e.preventDefault();if(await alterar("conferentes",{acao:"codigo",id:c.id,codigo:s.value}))s.value=""}},s,
       el("button",{type:"button",textContent:"Gerar",onclick:()=>{s.value=sortearCodigo()}}),el("button",{textContent:"Trocar código"}),
@@ -394,10 +485,7 @@ function listarConferentes(lista){
     return el("li",{className:"c"},el("span",{className:"nm",textContent:c.nome+(c.tem_codigo?"":" — sem código")+(c.ativo?"":" (desativado)")}),f)}));
 }
 const sortearCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
-/* Primeiro acesso do aparelho: só o administrador entra. Depois do 1º login de administrador o aparelho fica "liberado" e a tela inicial passa a pedir o código do conferente. */
-const liberado=()=>{try{return localStorage.getItem("aparelho")==="1"}catch(e){return false}};
 function modoEntrada(adm){
-  $("alternar").hidden=!liberado();$("abrirAdm").hidden=true;
   $("madmin").hidden=!adm;$("mcodigo").hidden=adm;
   $("ucodigo").disabled=adm;$("ulogin").disabled=$("usenha").disabled=!adm;
   $("etitulo").textContent=adm?"Entrar como administrador":"Entrar";
@@ -405,10 +493,7 @@ function modoEntrada(adm){
   $("ucodigo").value=$("usenha").value=$("ulogin").value="";$("lerro").textContent="";
   $(adm?"ulogin":"ucodigo").focus();
 }
-$("alternar").onclick=()=>{fichaAdmin="";modoEntrada($("madmin").hidden)};
-$("abrirAdm").onclick=async()=>{
-  if(!fichaAdmin)return;sessao=fichaAdmin;fichaAdmin="";try{sessionStorage.setItem("sessao",sessao)}catch(x){}
-  try{const d=await api("/api/dados");$("login").reset();mostrarUsuario(d.usuario);await atualizar()}catch(x){encerrar("Não foi possível abrir. Entre novamente.")}};
+$("alternar").onclick=()=>modoEntrada($("madmin").hidden);
 $("gerar").onclick=()=>{$("ccodigo").value=sortearCodigo()};
 async function alterar(t,corpo){
   try{await enviar("/api/admin/"+t,corpo);await atualizar();aviso("Cadastro atualizado.");return true}
@@ -418,16 +503,8 @@ $("fconf").onsubmit=async e=>{e.preventDefault();
   if(await alterar("conferentes",{acao:"novo",nome:$("cnome").value,codigo:$("ccodigo").value}))e.target.reset()};
 $("login").onsubmit=async e=>{e.preventDefault();$("lerro").textContent="";
   try{
-    const comoAdmin=!$("madmin").hidden;
-    const d=await enviar("/api/entrar",comoAdmin?{login:$("ulogin").value,senha:$("usenha").value}:{codigo:$("ucodigo").value});
-    if(comoAdmin){
-      // senha do administrador aceita: o aparelho fica liberado e a próxima tela pede o código do conferente
-      try{localStorage.setItem("aparelho","1")}catch(x){}
-      fichaAdmin=d.token;sessao="";modoEntrada(false);$("abrirAdm").hidden=false;
-      $("etitulo").textContent="Código do conferente";status("Administrador confirmado. Digite o código do conferente ou abra o painel do administrador.");
-      return;
-    }
-    fichaAdmin="";sessao=d.token;try{sessionStorage.setItem("sessao",sessao)}catch(x){}
+    const d=await enviar("/api/entrar",$("madmin").hidden?{codigo:$("ucodigo").value}:{login:$("ulogin").value,senha:$("usenha").value});
+    sessao=d.token;try{sessionStorage.setItem("sessao",sessao)}catch(x){}
     $("login").reset();$("lerro").textContent="";mostrarUsuario(d.usuario);await atualizar();
   }catch(x){$("lerro").textContent=x.message||"Sem conexão com o servidor.";$("ucodigo").value=""}};
 $("sair").onclick=async()=>{try{await enviar("/api/sair",{})}catch(e){}encerrar()};

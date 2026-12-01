@@ -32,7 +32,10 @@ def senha_admin():
 
 # campos extras de cada registro e o tamanho máximo de cada um
 EXTRAS = {"volume": 40, "sku_certo": 40, "prod_certo": 80, "sku_errado": 40, "prod_errado": 80,
-          "end_certo": 300, "end_errado": 300}
+          "end_certo": 300, "end_errado": 300,
+          "codigo": 40, "produto": 80, "endereco": 300}
+# erros que exigem o código do produto e o volume
+COM_PRODUTO = {"falta", "avaria", "aplicador", "sobra"}
 
 # ---------- cadastro de produtos (produtos.xlsx) ----------
 def ler_produtos(arquivo):
@@ -251,14 +254,23 @@ def validar(d, usuario):
     if tipo not in {x["id"] for x in cadastro("tipos") if x["ativo"]}: raise ValueError("Tipo de erro não está ativo.")
     if type(qtd) is not int or not 1 <= qtd <= 999: raise ValueError("Quantidade deve ser de 1 a 999.")
     if len(obs) > 120: raise ValueError("A observação é muito longa.")
-    extras = {k: "" if k.startswith("end_") else " ".join(texto(k).split()) for k in EXTRAS}
+    extras = {k: "" if k.startswith("end") or k == "produto" else " ".join(texto(k).split()) for k in EXTRAS}
     if any(len(v) > EXTRAS[k] for k, v in extras.items()): raise ValueError("Volume, SKU ou produto longo demais.")
     for k in ("sku_certo", "sku_errado"): extras[k] = extras[k].upper()
-    if tipo != "inversao":
+    if tipo in COM_PRODUTO:
+        extras = {k: v if k in ("volume", "codigo") else "" for k, v in extras.items()}
+        extras["codigo"] = extras["codigo"].upper()
+        if not extras["codigo"]: raise ValueError("Informe o código do produto.")
+        if not extras["volume"]: raise ValueError("Informe o volume (nº da etiqueta).")
+        p = produtos().get(chave_produto(extras["codigo"]))
+        if p:
+            extras.update(codigo=p["codigo"], produto=p["nome"], endereco=", ".join(p["enderecos"])[:300])
+    elif tipo != "inversao":
         extras = {k: v if k == "volume" else "" for k, v in extras.items()}
     elif not all(extras["sku_" + lado] or extras["prod_" + lado] for lado in ("certo", "errado")):
         raise ValueError("Na inversão, informe o item certo e o errado (código ou produto).")
     else:
+        extras.update(codigo="", produto="", endereco="")
         for lado in ("certo", "errado"):
             # nome e endereço vêm do cadastro quando o código existe
             p = produtos().get(chave_produto(extras["sku_" + lado]))
@@ -310,7 +322,8 @@ def planilha():
     tipos = [t for t in cadastro("tipos") if t["ativo"] or t["id"] in usados]
     registros = [["Data e hora", "Separador", "Tipo de erro", "Quantidade", "Conferente", "Pedido / observação",
                   "Volume / caixa", "Código certo", "Produto certo", "Código errado", "Produto errado",
-                  "Endereço certo", "Endereço errado"]]
+                  "Endereço certo", "Endereço errado",
+                  "Código do produto", "Produto", "Endereço"]]
     registros += [[datetime.fromtimestamp(r["ts"] / 1000), r["colab"], nomes.get(r["tipo"], r["tipo"]),
                    r["qtd"], r["conferente"], r["obs"], *[r[k] for k in EXTRAS]] for r in regs]
     zero = lambda: {t["id"]: 0 for t in tipos}
@@ -325,7 +338,7 @@ def planilha():
         total = sum(t.values())
         if total != anterior: pos, anterior = i, total
         ranking.append([pos if total else "-", nome, *[t[x["id"]] for x in tipos], total])
-    abas = [("Registros", aba(registros, [18, 26, 26, 12, 24, 32, 18, 18, 50, 18, 50, 32, 32])),
+    abas = [("Registros", aba(registros, [18, 26, 26, 12, 24, 32, 18, 18, 50, 18, 50, 32, 32, 20, 50, 32])),
             ("Ranking geral", aba(ranking, [10, 26, *[24] * len(tipos), 10]))]
     ns = "http://schemas.openxmlformats.org"
     ct = "application/vnd.openxmlformats-officedocument.spreadsheetml"
@@ -425,7 +438,7 @@ class Atendimento(BaseHTTPRequestHandler):
                 with closing(conectar()) as con, con:
                     # o mesmo id reenviado não duplica o registro
                     con.execute(f"INSERT OR IGNORE INTO erros({','.join(reg)}) VALUES({','.join('?' * len(reg))})", list(reg.values()))
-                return self.responder(201, {"id": reg["id"], "prod_certo": reg["prod_certo"], "prod_errado": reg["prod_errado"]})
+                return self.responder(201, {"id": reg["id"], "produto": reg["produto"], "prod_certo": reg["prod_certo"], "prod_errado": reg["prod_errado"]})
             m = re.fullmatch(r"/api/admin/(tipos|colaboradores|conferentes)", p)
             if not m: return self.responder(404, {"erro": "Não encontrado."})
             if u["login"] != "admin":

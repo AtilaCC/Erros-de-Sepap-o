@@ -59,6 +59,17 @@ endereço aparecem conforme o cadastro. Com leitor que envia Enter: bipe o certo
 errado, e o registro é salvo. Se um código não estiver no cadastro, o sistema avisa e só
 salva se apertar Enter outra vez.
 
+FALTA, AVARIA, APLICADOR E PRODUTO A MAIS
+Em "Falta de produto", "Produto avariado", "Faltando aplicador" e "Produto a mais", abre uma
+janela que exige o código do produto e o volume (nº da etiqueta). Digite ou bipe o código,
+aperte Enter, bipe o volume e o registro é salvo. O nome e o endereço vêm do cadastro.
+
+VÁRIOS ERROS DO MESMO SEPARADOR
+Depois de salvar um erro com código de produto (inclusive inversão), aparece a pergunta
+"Deseja registrar outro erro?". Enter ou "Sim" abre o próximo para o mesmo separador, e é
+possível trocar o tipo. O volume vem preenchido: aperte Enter para confirmar ou bipe outro.
+"Não, finalizar" volta à tela principal.
+
 CAIXA DESARRUMADA
 Clique no erro, bipe o código de barras da caixa e pronto. O código aparece no histórico e
 na planilha na coluna "Volume / caixa".
