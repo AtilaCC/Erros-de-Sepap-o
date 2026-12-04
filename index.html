@@ -50,6 +50,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
 th,td{text-align:left;padding:8px;border-top:1px solid var(--line);white-space:nowrap}th{color:var(--mut)}
 #gestao{display:grid;gap:16px}.add{margin:0 0 10px}.add input{flex:1 1 220px;width:auto}li.c{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .linha{display:grid;grid-template-columns:210px minmax(0,1fr);gap:6px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.cfg{display:grid;gap:6px;width:100%}.cfg label{display:flex;gap:8px;align-items:center}.add .cfg input[type=checkbox],li.c .cfg input[type=checkbox]{width:auto;flex:0 0 auto}fieldset.cfg{border-color:var(--line);flex-basis:100%}
 .acoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
 .acoes button{display:flex;gap:7px;align-items:center;text-align:left;font-size:14px;padding:7px 9px}
 .acoes button:hover:enabled{background:var(--sel);border-color:var(--ac)}
@@ -91,6 +92,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx,#fpr{display:grid;gap:12p
 <label>Buscar separador<input id="busca" type="search" placeholder="Digite o nome"></label>
 </div>
 <p class="mut" id="resumo" role="status"></p>
+<div class="panel" id="avulsos" hidden><h2>Sem separador</h2><div class="acoes" id="avulsosb"></div></div>
 <div id="names"></div>
 </div>
 </section>
@@ -113,7 +115,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx,#fpr{display:grid;gap:12p
 <button type="button" id="gerar">Gerar código</button>
 <button class="primary">Cadastrar conferente</button></form><p class="mut">Anote o código antes de salvar. Depois ele não é mostrado de novo, mas você pode trocá-lo.</p><ol id="lconf"></ol></div>
 <div class="panel"><h2>Separadores</h2><form class="save add" id="fcolaboradores"><input maxlength="60" required placeholder="NOME.SOBRENOME" aria-label="Novo separador"><button class="primary">Adicionar separador</button></form><ol id="lcolaboradores"></ol></div>
-<div class="panel"><h2>Tipos de erro</h2><form class="save add" id="ftipos"><input maxlength="60" required placeholder="Nome do novo tipo de erro" aria-label="Novo tipo de erro"><button class="primary">Adicionar tipo</button></form><ol id="ltipos"></ol></div>
+<div class="panel"><h2>Tipos de erro</h2><form class="save add" id="ftipos"><input maxlength="60" required placeholder="Nome do novo tipo de erro" aria-label="Novo tipo de erro"><button class="primary">Adicionar tipo</button>
+<fieldset class="cfg" id="ncfg"><legend>Como o novo tipo funciona</legend>
+<label><input type="checkbox" data-c="pede_separador" checked> Ligado a um separador</label>
+<label><input type="checkbox" data-c="pede_produto"> Pede o código do produto</label>
+<label><input type="checkbox" data-c="pede_volume"> Pede o código da etiqueta (volume)</label>
+<label><input type="checkbox" data-c="inversao"> Inversão (produto certo e errado)</label></fieldset></form><ol id="ltipos"></ol></div>
 </div>
 </section>
 </div>
@@ -140,8 +147,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx,#fpr{display:grid;gap:12p
 <dialog id="cx" aria-labelledby="ctitulo">
 <form id="fcx" novalidate>
 <h2 id="ctitulo">Caixa desarrumada</h2>
-<label>Código de barras da caixa<input id="ccod" maxlength="40" autocomplete="off"></label>
-<p class="mut">Bipe a caixa para salvar. Esc cancela.</p>
+<label>Código da etiqueta (volume)<input id="ccod" maxlength="40" autocomplete="off"></label>
+<p class="mut">Bipe a etiqueta para salvar. Esc cancela.</p>
 <p id="cerro" role="alert"></p>
 <div class="save"><button class="primary" id="csalvar">Salvar</button><button type="button" id="ccancelar">Cancelar</button></div>
 </form>
@@ -191,9 +198,9 @@ function form(){
 }
 function ranking(){
   const p=$("rper").value,ft=$("rtipo").value;
-  const nomes=[...new Set([...NOMES,...registros.map(r=>r.colab)])];
+  const nomes=[...new Set([...NOMES,...registros.map(r=>r.colab)])].filter(Boolean);
   const base=new Map(nomes.map(n=>[n,{n,t:0}]));
-  for(const r of todos())if(noPeriodo(r,p)&&(!ft||r.tipo===ft)){const x=base.get(r.colab);x[r.tipo]=(x[r.tipo]||0)+r.qtd;x.t+=r.qtd}
+  for(const r of todos())if(r.colab&&noPeriodo(r,p)&&(!ft||r.tipo===ft)){const x=base.get(r.colab);x[r.tipo]=(x[r.tipo]||0)+r.qtd;x.t+=r.qtd}
   const l=[...base.values()].sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n)),max=l[0]?.t||1;
   const soma=l.reduce((s,x)=>s+x.t,0);
   $("rtitulo").textContent=!carregado?"Carregando o ranking…":soma?`Ranking: ${soma} ${soma===1?"erro":"erros"} no período`:"Nenhum erro no período";
@@ -217,7 +224,7 @@ function historico(){
   const linhas=l.slice(0,mostrar).map(r=>{
     const b=el("button",{className:"del",textContent:confirmar===r.id?"Confirmar exclusão":"Excluir",onclick:()=>{
       if(confirmar!==r.id){confirmar=r.id;historico();return}confirmar=null;excluir(r.id)}});
-    return el("tr",{},...[quando(r.ts),r.colab].map(t=>el("td",{textContent:t})),el("td",{},dot(r.tipo)," "+TIPOS[r.tipo]),
+    return el("tr",{},...[quando(r.ts),r.colab||"(sem separador)"].map(t=>el("td",{textContent:t})),el("td",{},dot(r.tipo)," "+TIPOS[r.tipo]),
       ...[r.qtd,r.volume||"",inversao(r)||item(r.codigo||"",r.produto||"",r.endereco||""),r.conferente||"",r.obs||""].map(t=>el("td",{textContent:t})),el("td",{},...(admin?[b]:[])));
   });
   if(l.length>mostrar)linhas.push(el("tr",{},el("td",{colSpan:9},el("button",{textContent:"Mostrar mais",onclick:()=>{mostrar+=200;historico()}}))));
@@ -291,7 +298,7 @@ async function salvar(sel,tipo,extra={}){
     const salvo=await api("/api/erros",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...reg,id:pendente.id})});
     if(minha!==sessao){salvando=false;return""}
     ultimo=id;pendente=null;
-    aviso(ultimaMensagem=`Registrado: ${reg.colab}, ${TIPOS[reg.tipo].toLowerCase()} (${reg.qtd})`+(reg.codigo?`: ${salvo.produto||"código "+reg.codigo}, volume ${reg.volume}`:"")+(salvo.prod_certo||salvo.prod_errado?`: pediu ${salvo.prod_certo||reg.sku_certo}, veio ${salvo.prod_errado||reg.sku_errado}`:""),true);
+    aviso(ultimaMensagem=`Registrado: ${reg.colab?reg.colab+", ":""}${TIPOS[reg.tipo].toLowerCase()} (${reg.qtd})`+(reg.codigo?`: ${salvo.produto||"código "+reg.codigo}, volume ${reg.volume}`:"")+(salvo.prod_certo||salvo.prod_errado?`: pediu ${salvo.prod_certo||reg.sku_certo}, veio ${salvo.prod_errado||reg.sku_errado}`:""),true);
     anterior={chave,quando:Date.now()};$("qtd").value=1;$("obs").value="";$("volume").value="";$("busca").value="";
     atualizar();
   }catch(e){falha="O registro não foi confirmado. "+(e.message||"")+" Tente novamente.";aviso(falha)}
@@ -318,11 +325,13 @@ function consultar(l){
     .then(r=>{if(consultas[l]===c)mostrarProduto(l,r);return r});
   return c.resposta;
 }
-function abrirInversao(n,continua){
+let tipoInversao="inversao";
+function abrirInversao(n,continua,t){
+  tipoInversao=t||tipoInversao;
   if(!continua)sequencia=null;
   confirmarVolume=!!continua;separador=n;$("finv").reset();$("ierro").textContent="";$("toast").hidden=true;
   consultas={certo:null,errado:null};avisado="";for(const l of LADOS)mostrarProduto(l,null);
-  $("ititulo").textContent="Inversão de produto: "+n;$("dvol").value=$("volume").value;$("dqtd").value=$("qtd").value;
+  $("ititulo").textContent=(TIPOS[tipoInversao]||"Inversão de produto")+(n?": "+n:"");$("dvol").value=$("volume").value;$("dqtd").value=$("qtd").value;
   $("inv").showModal();$("sku_certo").focus();
 }
 let esperas={};
@@ -345,16 +354,24 @@ async function salvarInversao(){
   const volume=$("dvol").value.trim(),obs=continuacao();
   $("volume").value=volume;$("qtd").value=$("dqtd").value;
   $("ierro").textContent="";$("isalvar").disabled=true;
-  const m=await salvar(quem,"inversao",{...extra,obs});
+  const m=await salvar(quem,tipoInversao,{...extra,obs});
   $("isalvar").disabled=false;
-  if(m)$("ierro").textContent=m;else if(minha===sessao){$("inv").close();perguntarOutro(quem,"inversao",volume,obs)}
+  if(m)$("ierro").textContent=m;else if(minha===sessao){$("inv").close();perguntarOutro(quem,tipoInversao,volume,obs)}
 }
-const COM_PRODUTO=["falta","avaria","aplicador","sobra"];
+const cfgTipo=id=>cadastros.tipos.find(x=>x.id===id)||{id,nome:id,modo:"simples",pede_separador:1,pede_produto:0,pede_volume:0};
+const ehProduto=x=>x.modo!=="inversao"&&!!x.pede_produto,ehInversao=x=>x.modo==="inversao",soVolume=x=>!ehInversao(x)&&!x.pede_produto&&!!x.pede_volume;
+function acionar(t,n){
+  if(ehInversao(t))abrirInversao(n,false,t.id);
+  else if(ehProduto(t))abrirProduto(n,t.id);
+  else if(soVolume(t))abrirCaixa(n,t.id);
+  else salvar(n,t.id);
+}
 // vários erros seguidos do mesmo separador
 let ultimaMensagem="",sequencia=null;
 function perguntarOutro(n,t,volume,obs){
   sequencia={n,volume,obs,total:(sequencia&&sequencia.n===n?sequencia.total:0)+1};
-  const opcoes=cadastros.tipos.filter(x=>x.ativo&&(x.id==="inversao"||COM_PRODUTO.includes(x.id)));
+  if(!n)return finalizar();
+  const opcoes=cadastros.tipos.filter(x=>x.ativo&&x.pede_separador&&(ehInversao(x)||ehProduto(x)));
   $("mtipo").replaceChildren(...opcoes.map(x=>new Option(x.nome,x.id)));
   if(opcoes.some(x=>x.id===t))$("mtipo").value=t;
   $("mresumo").textContent=`${ultimaMensagem}. Erros registrados agora para ${n}: ${sequencia.total}.`;
@@ -366,7 +383,7 @@ $("mais").oncancel=e=>{e.preventDefault();finalizar()};
 $("msim").onclick=()=>{
   const s=sequencia,t=$("mtipo").value;if(!s||!t)return finalizar();
   $("mais").close();
-  if(t==="inversao"){abrirInversao(s.n,true);$("dvol").value=s.volume}
+  if(ehInversao(cfgTipo(t))){abrirInversao(s.n,true,t);$("dvol").value=s.volume}
   else{abrirProduto(s.n,t,true);$("pvol").value=s.volume}
 };
 let tipoProduto="",consulta=null,espera,avisoCodigo="",verificando=false,conferirVolume=false;
@@ -390,7 +407,7 @@ function abrirProduto(n,t,continua){
   if(!continua)sequencia=null;
   conferirVolume=!!continua;separador=n;tipoProduto=t;consulta=null;avisoCodigo="";clearTimeout(espera);mostrarAchado(null);
   $("fpr").reset();$("perro").textContent="";$("toast").hidden=true;
-  $("ptitulo").textContent=`${TIPOS[t]}: ${n}`;$("pvol").value=$("volume").value;$("pqtd").value=$("qtd").value;
+  $("ptitulo").textContent=TIPOS[t]+(n?`: ${n}`:"");$("pvol").value=$("volume").value;$("pqtd").value=$("qtd").value;
   $("pr").showModal();$("pcod").focus();
 }
 $("pcod").oninput=()=>{consulta=null;mostrarAchado(null);clearTimeout(espera);espera=setTimeout(buscarProduto,350)};
@@ -398,7 +415,7 @@ async function salvarProduto(){
   if(salvando||verificando)return;
   const codigo=$("pcod").value.trim(),volume=$("pvol").value.trim(),quem=separador,t=tipoProduto,minha=sessao;
   if(!codigo){$("perro").textContent="Informe o código do produto.";$("pcod").focus();return}
-  if(!volume){$("perro").textContent="Informe o volume (nº da etiqueta).";$("pvol").focus();buscarProduto();return}
+  if(!volume&&cfgTipo(t).pede_volume){$("perro").textContent="Informe o volume (nº da etiqueta).";$("pvol").focus();buscarProduto();return}
   verificando=true;$("psalvar").disabled=true;
   const achado=await buscarProduto();
   verificando=false;$("psalvar").disabled=false;
@@ -415,21 +432,22 @@ $("fpr").onsubmit=e=>{e.preventDefault();salvarProduto()};
 $("fpr").onkeydown=e=>{
   if(e.key!=="Enter"||e.target.tagName!=="INPUT")return;
   e.preventDefault();if(e.repeat)return;
-  if(e.target.id==="pcod"&&$("pcod").value.trim()){buscarProduto();if(!$("pvol").value.trim()||conferirVolume){conferirVolume=false;$("perro").textContent="";$("pvol").focus();$("pvol").select();return}}
+  if(e.target.id==="pcod"&&$("pcod").value.trim()){buscarProduto();if(cfgTipo(tipoProduto).pede_volume&&(!$("pvol").value.trim()||conferirVolume)){conferirVolume=false;$("perro").textContent="";$("pvol").focus();$("pvol").select();return}}
   salvarProduto();
 };
 $("pcancelar").onclick=()=>$("pr").close();
-function abrirCaixa(n){
-  separador=n;$("fcx").reset();$("cerro").textContent="";$("toast").hidden=true;
-  $("ctitulo").textContent="Caixa desarrumada: "+n;$("ccod").value=$("volume").value;
+let tipoVolume="caixa";
+function abrirCaixa(n,t){
+  separador=n;tipoVolume=t||tipoVolume;$("fcx").reset();$("cerro").textContent="";$("toast").hidden=true;
+  $("ctitulo").textContent=(TIPOS[tipoVolume]||"Erro")+(n?": "+n:"");$("ccod").value=$("volume").value;
   $("cx").showModal();$("ccod").focus();$("ccod").select();
 }
 $("fcx").onsubmit=async e=>{
   e.preventDefault();if(salvando)return;
   const codigo=$("ccod").value.trim();
-  if(!codigo){$("cerro").textContent="Bipe o código de barras da caixa.";$("ccod").focus();return}
+  if(!codigo){$("cerro").textContent="Bipe o código da etiqueta.";$("ccod").focus();return}
   $("qtd").value=1;$("csalvar").disabled=true;
-  const m=await salvar(separador,"caixa",{volume:codigo,obs:""});
+  const m=await salvar(separador,tipoVolume,{volume:codigo,obs:""});
   $("csalvar").disabled=false;
   if(m)$("cerro").textContent=m;else $("cx").close();
 };
@@ -452,15 +470,17 @@ function montar(d){
   TIPOS={};CORES={};
   for(const t of d.tipos){CORES[t.id]=t.cor;if(t.ativo||usados.has(t.id))TIPOS[t.id]=t.nome}
   NOMES=d.colaboradores.filter(c=>c.ativo).map(c=>c.id);
-  const ativos=d.tipos.filter(t=>t.ativo),tela=JSON.stringify([NOMES,ativos]);
+  const ativos=d.tipos.filter(t=>t.ativo),comSep=ativos.filter(t=>t.pede_separador),avulsos=ativos.filter(t=>!t.pede_separador),tela=JSON.stringify([NOMES,ativos]);
   // só recria os botões quando o cadastro muda, para não perder cliques
   if(tela!==telaAtual){telaAtual=tela;
     $("names").replaceChildren(...NOMES.map(n=>{
-      const linha=el("div",{className:"linha"},el("span",{className:"nm",textContent:n}),el("div",{className:"acoes"},...ativos.map(t=>{
-        const b=el("button",{type:"button",onclick:()=>t.id==="inversao"?abrirInversao(n):t.id==="caixa"?abrirCaixa(n):COM_PRODUTO.includes(t.id)?abrirProduto(n,t.id):salvar(n,t.id)},dot(t.id),t.nome);b.setAttribute("aria-label",`${n}: ${t.nome}`);return b})));
+      const linha=el("div",{className:"linha"},el("span",{className:"nm",textContent:n}),el("div",{className:"acoes"},...comSep.map(t=>{
+        const b=el("button",{type:"button",onclick:()=>acionar(t,n)},dot(t.id),t.nome);b.setAttribute("aria-label",`${n}: ${t.nome}`);return b})));
       linha.dataset.n=n;return linha}));
+    $("avulsos").hidden=!avulsos.length;
+    $("avulsosb").replaceChildren(...avulsos.map(t=>{const b=el("button",{type:"button",onclick:()=>acionar(t,"")},dot(t.id),t.nome);b.setAttribute("aria-label",t.nome);return b}));
   }
-  const todosNomes=[...new Set([...NOMES,...d.erros.map(r=>r.colab)])].sort();
+  const todosNomes=[...new Set([...NOMES,...d.erros.map(r=>r.colab)])].filter(Boolean).sort();
   $("hcol").replaceChildren(new Option("Todos",""),...todosNomes.map(n=>new Option(n,n)));
   $("hcol").value=todosNomes.includes(fh)?fh:"";
   $("rtipo").replaceChildren(new Option("Todos os tipos",""),...Object.entries(TIPOS).map(([k,n])=>new Option(n,k)));
@@ -470,9 +490,18 @@ function montar(d){
   if(d.conferentes)listarConferentes(d.conferentes);
 }
 function gestao(){
-  for(const t of ["tipos","colaboradores"])$("l"+t).replaceChildren(...cadastros[t].map(x=>el("li",{className:"c"},
+  $("lcolaboradores").replaceChildren(...cadastros.colaboradores.map(x=>el("li",{className:"c"},
     el("span",{className:"nm",textContent:x.nome+(x.ativo?"":" (desativado)")}),
-    el("button",{textContent:x.ativo?"Desativar":"Reativar",onclick:()=>alterar(t,{id:x.id,ativo:!x.ativo})}))));
+    el("button",{textContent:x.ativo?"Desativar":"Reativar",onclick:()=>alterar("colaboradores",{id:x.id,ativo:!x.ativo})}))));
+  if(document.activeElement&&$("ltipos").contains(document.activeElement))return;   // não recria enquanto o administrador mexe nas opções
+  $("ltipos").replaceChildren(...cadastros.tipos.map(x=>{
+    const cx=(k,txt,marcado)=>{const i=el("input",{type:"checkbox",checked:!!marcado});i.setAttribute("data-c",k);return el("label",{},i,txt)};
+    const caixas=[cx("pede_separador","Ligado a um separador",x.pede_separador),cx("pede_produto","Pede o código do produto",x.modo!=="inversao"&&x.pede_produto),
+      cx("pede_volume","Pede o código da etiqueta (volume)",x.pede_volume),cx("inversao","Inversão (certo e errado)",x.modo==="inversao")];
+    const li=el("li",{className:"c tipo"},el("span",{className:"nm",textContent:x.nome+(x.ativo?"":" (desativado)")}),
+      el("button",{textContent:x.ativo?"Desativar":"Reativar",onclick:()=>alterar("tipos",{id:x.id,ativo:!x.ativo})}),
+      el("div",{className:"cfg"},...caixas,el("button",{textContent:"Salvar comportamento",onclick:()=>alterar("tipos",{id:x.id,config:lerConfig(li)})})));
+    return li}));
 }
 function listarConferentes(lista){
   const nova=JSON.stringify(lista);if(nova===listaConf)return;listaConf=nova;
@@ -518,7 +547,12 @@ $("baixar").onclick=async()=>{
     setTimeout(()=>URL.revokeObjectURL(url),60000);
   }catch(e){aviso("Não foi possível baixar a planilha.")}
 };
-for(const t of ["tipos","colaboradores"])$("f"+t).onsubmit=async e=>{e.preventDefault();const i=e.target.querySelector("input");if(await alterar(t,{nome:i.value}))i.value=""};
+function lerConfig(raiz){
+  const v=k=>{const i=raiz.querySelector(`input[data-c="${k}"]`);return !!(i&&i.checked)};
+  return {modo:v("inversao")?"inversao":"simples",pede_separador:v("pede_separador"),pede_produto:v("pede_produto"),pede_volume:v("pede_volume")};
+}
+$("fcolaboradores").onsubmit=async e=>{e.preventDefault();const i=e.target.querySelector("input");if(await alterar("colaboradores",{nome:i.value}))i.value=""};
+$("ftipos").onsubmit=async e=>{e.preventDefault();const i=e.target.querySelector("input[maxlength]");if(await alterar("tipos",{nome:i.value,config:lerConfig($("ncfg"))}))i.value=""};
 
 const abas=["registrar","ranking","historico","admin"];
 function aba(a){if(!admin||!abas.includes(a))a="registrar";for(const s of abas)$(s).hidden=s!==a;for(const b of document.querySelectorAll("[data-tab]"))b.setAttribute("aria-selected",b.dataset.tab===a);confirmar=null;render()}

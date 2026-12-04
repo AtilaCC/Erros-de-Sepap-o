@@ -34,8 +34,6 @@ def senha_admin():
 EXTRAS = {"volume": 40, "sku_certo": 40, "prod_certo": 80, "sku_errado": 40, "prod_errado": 80,
           "end_certo": 300, "end_errado": 300,
           "codigo": 40, "produto": 80, "endereco": 300}
-# erros que exigem o código do produto e o volume
-COM_PRODUTO = {"falta", "avaria", "aplicador", "sobra"}
 
 # ---------- cadastro de produtos (produtos.xlsx) ----------
 def ler_produtos(arquivo):
@@ -114,6 +112,11 @@ def preparar():
         for c in ("chave", "login", *EXTRAS):
             if c not in colunas:
                 con.execute(f"ALTER TABLE erros ADD COLUMN {c} TEXT NOT NULL DEFAULT ''")
+        cols_tipos = {r["name"] for r in con.execute("PRAGMA table_info(tipos)")}
+        novas = [c for c in ("modo", "pede_separador", "pede_produto", "pede_volume") if c not in cols_tipos]
+        for c in novas:
+            padrao = "'simples'" if c == "modo" else ("1" if c == "pede_separador" else "0")
+            con.execute(f"ALTER TABLE tipos ADD COLUMN {c} {'TEXT' if c == 'modo' else 'INTEGER'} NOT NULL DEFAULT {padrao}")
         if not any(r["nome"].casefold() == "produto a mais" for r in con.execute("SELECT nome FROM tipos").fetchall()):
             con.execute("INSERT OR IGNORE INTO tipos(id,nome) VALUES('sobra','Produto a mais')")
         # "Caixa desarrumada" precisa do identificador fixo, mesmo se já foi criada pelo administrador
@@ -122,6 +125,10 @@ def preparar():
                 con.execute("UPDATE erros SET tipo='caixa' WHERE tipo=?", (r["id"],))
                 con.execute("UPDATE tipos SET id='caixa' WHERE id=?", (r["id"],))
         con.execute("INSERT OR IGNORE INTO tipos(id,nome) VALUES('caixa','Caixa desarrumada')")
+        if novas:  # primeira vez com estas colunas: reproduz o comportamento que os tipos originais já tinham
+            con.execute("UPDATE tipos SET modo='inversao' WHERE id='inversao'")
+            con.execute("UPDATE tipos SET pede_produto=1, pede_volume=1 WHERE id IN ('falta','avaria','aplicador','sobra')")
+            con.execute("UPDATE tipos SET pede_separador=0, pede_volume=1 WHERE id='caixa'")
         con.execute("""CREATE TABLE IF NOT EXISTS conferentes(login TEXT PRIMARY KEY, nome TEXT NOT NULL,
             sal TEXT NOT NULL, hash TEXT NOT NULL, ativo INTEGER NOT NULL DEFAULT 1)""")
         con.execute("CREATE TABLE IF NOT EXISTS sessoes(token TEXT PRIMARY KEY, login TEXT NOT NULL, expira INTEGER NOT NULL, marca TEXT NOT NULL)")
@@ -137,14 +144,30 @@ def listar():
 
 def cadastro(tabela):
     with closing(conectar()) as con:
-        linhas = [dict(r) for r in con.execute(f"SELECT id,nome,ativo FROM {tabela} ORDER BY rowid")]
+        extra = ",modo,pede_separador,pede_produto,pede_volume" if tabela == "tipos" else ""
+        linhas = [dict(r) for r in con.execute(f"SELECT id,nome,ativo{extra} FROM {tabela} ORDER BY rowid")]
     if tabela == "colaboradores":
         linhas.sort(key=lambda x: x["nome"])
     else:
         for i, t in enumerate(linhas): t["cor"] = CORES[i % len(CORES)]
     return linhas
 
-def incluir(tabela, nome):
+def config_tipo(c):
+    """Normaliza o comportamento escolhido pelo administrador para um tipo de erro."""
+    c = c if isinstance(c, dict) else {}
+    modo = c.get("modo") if c.get("modo") in ("simples", "inversao") else "simples"
+    b = lambda k, padrao: int(bool(c.get(k, padrao)))
+    return {"modo": modo, "pede_separador": b("pede_separador", 1), "pede_produto": b("pede_produto", 0) if modo == "simples" else 0,
+            "pede_volume": b("pede_volume", 0)}
+
+def configurar_tipo(ident, c):
+    c = config_tipo(c)
+    with closing(conectar()) as con, con:
+        if not con.execute("SELECT 1 FROM tipos WHERE id=?", (str(ident),)).fetchone(): raise ValueError("Tipo não encontrado.")
+        con.execute("UPDATE tipos SET modo=?, pede_separador=?, pede_produto=?, pede_volume=? WHERE id=?",
+                    (c["modo"], c["pede_separador"], c["pede_produto"], c["pede_volume"], str(ident)))
+
+def incluir(tabela, nome, config=None):
     nome = " ".join(nome.split()) if isinstance(nome, str) else ""
     if tabela == "colaboradores": nome = nome.upper()
     if not 2 <= len(nome) <= 60: raise ValueError("O nome deve ter de 2 a 60 caracteres.")
@@ -155,6 +178,10 @@ def incluir(tabela, nome):
                 con.execute(f"UPDATE {tabela} SET ativo=1 WHERE id=?", (r["id"],)); return
         ident = nome if tabela == "colaboradores" else "t-" + secrets.token_hex(6)
         con.execute(f"INSERT INTO {tabela}(id,nome) VALUES(?,?)", (ident, nome))
+        if tabela == "tipos":
+            c = config_tipo(config)
+            con.execute("UPDATE tipos SET modo=?, pede_separador=?, pede_produto=?, pede_volume=? WHERE id=?",
+                        (c["modo"], c["pede_separador"], c["pede_produto"], c["pede_volume"], ident))
 
 # ---------- logins ----------
 def resumo(texto):
@@ -250,23 +277,27 @@ def validar(d, usuario):
     ident, colab, tipo, obs = (texto(k) for k in ("id", "colab", "tipo", "obs"))
     qtd = d.get("qtd")
     if not re.fullmatch(r"[A-Za-z0-9-]{8,64}", ident): raise ValueError("Identificador inválido.")
-    if colab not in {x["id"] for x in cadastro("colaboradores") if x["ativo"]}: raise ValueError("Separador não está ativo.")
-    if tipo not in {x["id"] for x in cadastro("tipos") if x["ativo"]}: raise ValueError("Tipo de erro não está ativo.")
+    cfg = {x["id"]: x for x in cadastro("tipos") if x["ativo"]}.get(tipo)
+    if not cfg: raise ValueError("Tipo de erro não está ativo.")
+    if cfg["pede_separador"]:
+        if colab not in {x["id"] for x in cadastro("colaboradores") if x["ativo"]}: raise ValueError("Separador não está ativo.")
+    else:
+        colab = ""  # este tipo não é ligado a um separador
     if type(qtd) is not int or not 1 <= qtd <= 999: raise ValueError("Quantidade deve ser de 1 a 999.")
     if len(obs) > 120: raise ValueError("A observação é muito longa.")
     extras = {k: "" if k.startswith("end") or k == "produto" else " ".join(texto(k).split()) for k in EXTRAS}
     if any(len(v) > EXTRAS[k] for k, v in extras.items()): raise ValueError("Volume, SKU ou produto longo demais.")
     for k in ("sku_certo", "sku_errado"): extras[k] = extras[k].upper()
-    if tipo in COM_PRODUTO:
+    if cfg["modo"] != "inversao":
         extras = {k: v if k in ("volume", "codigo") else "" for k, v in extras.items()}
         extras["codigo"] = extras["codigo"].upper()
-        if not extras["codigo"]: raise ValueError("Informe o código do produto.")
-        if not extras["volume"]: raise ValueError("Informe o volume (nº da etiqueta).")
-        p = produtos().get(chave_produto(extras["codigo"]))
-        if p:
-            extras.update(codigo=p["codigo"], produto=p["nome"], endereco=", ".join(p["enderecos"])[:300])
-    elif tipo != "inversao":
-        extras = {k: v if k == "volume" else "" for k, v in extras.items()}
+        if cfg["pede_produto"]:
+            if not extras["codigo"]: raise ValueError("Informe o código do produto.")
+            p = produtos().get(chave_produto(extras["codigo"]))
+            if p:
+                extras.update(codigo=p["codigo"], produto=p["nome"], endereco=", ".join(p["enderecos"])[:300])
+        else:
+            extras["codigo"] = ""
     elif not all(extras["sku_" + lado] or extras["prod_" + lado] for lado in ("certo", "errado")):
         raise ValueError("Na inversão, informe o item certo e o errado (código ou produto).")
     else:
@@ -277,8 +308,8 @@ def validar(d, usuario):
             if p:
                 extras["sku_" + lado], extras["prod_" + lado] = p["codigo"], p["nome"]
                 extras["end_" + lado] = ", ".join(p["enderecos"])[:300]
-    if tipo == "caixa" and not extras["volume"]:
-        raise ValueError("Bipe o código de barras da caixa.")
+    if cfg["pede_volume"] and not extras["volume"]:
+        raise ValueError("Informe o volume (código da etiqueta).")
     # quem registrou vem do login, nunca da tela
     return {"id": ident, "ts": int(time.time() * 1000), "colab": colab, "tipo": tipo, "qtd": qtd,
             "conferente": usuario["nome"], "obs": obs, "login": usuario["login"], "chave": "", **extras}
@@ -324,11 +355,12 @@ def planilha():
                   "Volume / caixa", "Código certo", "Produto certo", "Código errado", "Produto errado",
                   "Endereço certo", "Endereço errado",
                   "Código do produto", "Produto", "Endereço"]]
-    registros += [[datetime.fromtimestamp(r["ts"] / 1000), r["colab"], nomes.get(r["tipo"], r["tipo"]),
+    registros += [[datetime.fromtimestamp(r["ts"] / 1000), r["colab"] or "(sem separador)", nomes.get(r["tipo"], r["tipo"]),
                    r["qtd"], r["conferente"], r["obs"], *[r[k] for k in EXTRAS]] for r in regs]
     zero = lambda: {t["id"]: 0 for t in tipos}
     totais = {c["id"]: zero() for c in cadastro("colaboradores") if c["ativo"]}
     for r in regs:
+        if not r["colab"]: continue
         t = totais.setdefault(r["colab"], zero())
         t[r["tipo"]] = t.get(r["tipo"], 0) + r["qtd"]
     ordem = sorted(totais.items(), key=lambda x: (-sum(x[1].values()), x[0]))
@@ -448,8 +480,10 @@ class Atendimento(BaseHTTPRequestHandler):
             elif "ativo" in d:
                 with closing(conectar()) as con, con:
                     con.execute(f"UPDATE {m[1]} SET ativo=? WHERE id=?", (int(bool(d["ativo"])), str(d.get("id"))))
+            elif m[1] == "tipos" and "config" in d and d.get("id"):
+                configurar_tipo(d.get("id"), d["config"])
             else:
-                incluir(m[1], d.get("nome"))
+                incluir(m[1], d.get("nome"), d.get("config") if m[1] == "tipos" else None)
             self.responder(200, {"ok": True})
         self.tratar(acao)
 

@@ -92,3 +92,14 @@ começam com erros.db. Faça isso com frequência. Ao atualizar o programa, não
 SEGURANÇA
 Use somente na rede interna. Não abra a porta 8080 para a internet: a conexão não é
 criptografada. Para acesso externo é preciso HTTPS (peça ajuda ao TI).
+
+TIPOS DE ERRO E COMO CADA UM FUNCIONA
+Na aba Cadastro, cada tipo de erro tem 4 opções que o administrador escolhe:
+ - Ligado a um separador: se marcado, o erro é lançado no nome de um separador. Se desmarcado,
+   aparece no quadro "Sem separador" e o conferente não escolhe ninguém (ex.: Caixa desarrumada).
+ - Pede o código do produto: abre a tela com o código do produto (nome e endereço vêm do cadastro).
+ - Pede o código da etiqueta (volume): exige bipar/informar o volume.
+ - Inversão: pede o produto certo e o errado.
+Sem nenhuma opção, o erro é lançado com um clique. Ao criar um tipo novo, marque as opções antes de
+adicionar; para mudar depois, altere as caixas do tipo e clique em "Salvar comportamento".
+Erros sem separador aparecem no Histórico como "(sem separador)" e não entram no ranking por separador.
