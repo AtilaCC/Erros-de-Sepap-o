@@ -98,12 +98,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}#finv,#fcx,#fpr{display:grid;gap:12p
 </section>
 
 <section id="ranking" hidden>
-<div class="bar-top"><label>Período<select id="rper"></select></label><label>Tipo de erro<select id="rtipo"></select></label></div>
+<div class="bar-top"><label>Período<select id="rper"><option value="">Todo o período</option><option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option><option value="mes">Este mês</option><option value="ant">Mês anterior</option></select></label><label>Tipo de erro<select id="rtipo"></select></label></div>
 <div class="panel"><h2 id="rtitulo">Ranking</h2><div class="legend" id="legend"></div><ol id="rank"></ol></div>
 </section>
 
 <section id="historico" hidden>
-<div class="bar-top"><label>Período<select id="hper"></select></label><label>Separador<select id="hcol"></select></label></div>
+<div class="bar-top"><label>Período<select id="hper"><option value="">Todo o período</option><option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option><option value="mes">Este mês</option><option value="ant">Mês anterior</option></select></label><label>Separador<select id="hcol"></select></label></div>
 <div class="panel"><div class="scroll"><table><thead><tr><th>Data e hora</th><th>Separador</th><th>Erro</th><th>Qtd.</th><th>Volume / caixa</th><th>Produto</th><th>Conferente</th><th>Pedido / obs.</th><th></th></tr></thead><tbody id="hist"></tbody></table></div><div class="mut" id="hvazio"></div></div>
 </section>
 
